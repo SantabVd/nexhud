@@ -344,7 +344,11 @@
         <div class="hex"></div>
         <h3 data-en="Support the project">Підтримай проєкт</h3>
         <p data-en="NexHUD is made by one person in spare time. Early access stays free; if the phone next to your monitor makes your games better, a coffee helps the next game and the next animation happen sooner.">NexHUD робить одна людина у вільний час. Ранній доступ лишається безкоштовним. Якщо телефон біля монітора робить твої ігри кращими, кава допоможе швидше додати наступну гру й наступну анімацію.</p>
-        <a class="btn gold" id="donateBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.2 5 6.6 5c2 0 3.4 1.1 4.4 2.5C12 6.1 13.4 5 15.4 5c3.4 0 5.4 3.6 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg><span id="donateText" data-en="Support NexHUD">Підтримати NexHUD</span></a>
+        <div class="ctas">
+          <a class="btn gold" id="donateBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.2 5 6.6 5c2 0 3.4 1.1 4.4 2.5C12 6.1 13.4 5 15.4 5c3.4 0 5.4 3.6 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg><span id="donateText" data-en="Monobank (UAH)">Monobank (₴)</span></a>
+          <a class="btn line" id="kofiBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V8zM17 9h1.5a2.5 2.5 0 0 1 0 5H17"/></svg><span data-en="Ko-fi (card, PayPal)">Ko-fi (картка, PayPal)</span></a>
+        </div>
+        <div class="hint2" data-en="Monobank is the quickest from Ukraine; Ko-fi takes cards and PayPal from anywhere.">З України найпростіше через Monobank. Ko-fi приймає картки й PayPal з будь-якої країни.</div>
       </div>
     </div>
   </section>
@@ -379,6 +383,7 @@ const DOWNLOAD_APK = 'download/NexHUD.apk';
 // feedback goes to GitHub Issues of the public site repo; the support link is set once the donation page exists
 const REPO = 'https://github.com/SantabVd/nexhud';
 const DONATE_URL = 'https://send.monobank.ua/jar/4tZLZyRKeZ';
+const KOFI_URL = 'https://ko-fi.com/bvd853928';
 
 // ---------- language: Ukrainian or English, from ?lang=, the saved choice or the browser ----------
 const LANG = (() => {
@@ -401,6 +406,7 @@ document.getElementById('dlApk').href = DOWNLOAD_APK;
 document.getElementById('ideaBtn').href = REPO + '/issues/new?template=idea.yml';
 document.getElementById('bugBtn').href = REPO + '/issues/new?template=bug.yml';
 const donateBtn = document.getElementById('donateBtn');
+document.getElementById('kofiBtn').href = KOFI_URL;
 if (DONATE_URL) donateBtn.href = DONATE_URL;
 else { donateBtn.setAttribute('aria-disabled', 'true'); donateBtn.removeAttribute('href'); document.getElementById('donateText').textContent = T('Посилання скоро з\'явиться', 'Link coming soon'); }
 document.getElementById('dlWinTop').href = DOWNLOAD_WIN;
