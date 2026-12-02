@@ -45,9 +45,17 @@
   @media (orientation:portrait) { #dota .grid { grid-template-columns:1fr 1fr; } }
 
   /* ---------- PC screen layout: CPU | GPU | Weather(x2) / VRAM | RAM | Net | Temp / Disks(x4) ---------- */
-  #pc { grid-template-columns:repeat(4,1fr); grid-template-rows:1fr 1fr 1.05fr; grid-auto-rows:auto; }
-  #pc .span2 { grid-column:span 2; }
-  #pc .disks { grid-column:1 / -1; justify-content:flex-start; padding-top:8px; }
+  #pc { grid-template-columns:repeat(4,1fr); grid-template-rows:none; grid-auto-rows:1fr; grid-auto-flow:row dense; }
+  /* card sizes chosen in the card editor: normal, wide (2 columns), full row */
+  #pc .sz2 { grid-column:span 2; }
+  #pc .sz4 { grid-column:1 / -1; }
+  #pc .disks { justify-content:flex-start; padding-top:8px; }
+  #pc .disks.sz1 .drow { grid-auto-flow:row; grid-auto-rows:1fr; grid-auto-columns:auto; }
+  #pc .disks.sz1 .disk { border-left:0; padding-left:0; }
+  @media (orientation:landscape) { #weather.sz1 .wHours { display:none; } }
+  /* card colour chosen in the editor: tinted frame and label, the curve takes it too */
+  #pc .card.cc { border-color:color-mix(in srgb, var(--cc) 55%, var(--line)); }
+  #pc .card.cc > .label { color:var(--cc); }
   .drow { flex:1; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:10px; margin-top:6px; min-height:0; }
   .disk { border-left:1px solid var(--line); padding-left:12px; display:flex; flex-direction:column; justify-content:center; min-width:0; }
   .disk:first-child { border-left:0; padding-left:0; }
@@ -86,6 +94,7 @@
   .wH .r { font-size:clamp(9px,2vmin,13px); color:#7fb0ff; min-height:1.15em; }
   @media (orientation:portrait) {
     #pc { grid-template-columns:1fr 1fr; grid-template-rows:none; grid-auto-rows:1fr; }
+    #pc .sz2, #pc .sz4 { grid-column:1 / -1; }
     #pc .disks { grid-row:span 2; }
     #weather { flex-direction:column; }
     #pc #weather { grid-column:1 / -1; grid-row:span 2; }
@@ -179,6 +188,35 @@
   #modes b { display:block; font-size:clamp(15px,3.8vmin,19px); }
   #modes small { color:var(--dim); font-size:13px; }
   #modes .done { margin-top:12px; width:100%; padding:10px; border-radius:10px; border:1px solid #30363d; background:#161b22; color:var(--text); font-size:16px; cursor:pointer; }
+  /* card editor (gear -> Cards) */
+  #cardsEd { position:fixed; inset:0; z-index:61; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.45); }
+  #cardsEd.on { display:flex; }
+  #cardsEd .box { background:#0d1117; border:1px solid #30363d; border-radius:16px; padding:14px 16px; width:min(640px,94vw); max-height:94vh; overflow:auto; }
+  #cardsEd h3 { margin:0 0 2px; font-size:clamp(17px,4.4vmin,22px); }
+  #cardsEd .hint { color:var(--dim); font-size:13px; margin-bottom:8px; }
+  .crow { display:grid; grid-template-columns:1fr auto; gap:6px 10px; align-items:center; padding:8px 2px; border-top:1px solid #21262d; }
+  .crow.off .csize, .crow.off .ccol, .crow.off b { opacity:.35; }
+  .cname { display:flex; align-items:center; gap:10px; cursor:pointer; min-width:0; }
+  .cname input { width:22px; height:22px; margin:0; accent-color:#58a6ff; flex:none; }
+  .cname b { font-size:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cmove { display:flex; gap:6px; }
+  .cmove button, .csize button { background:#161b22; color:var(--text); border:1px solid #30363d; border-radius:8px; font-size:14px; padding:5px 10px; cursor:pointer; }
+  .cmove button:disabled { opacity:.3; cursor:default; }
+  .csize { display:flex; gap:4px; }
+  .csize button.on { background:#1f6feb; border-color:#1f6feb; color:#fff; }
+  .csize, .ccol { grid-column:1 / -1; }
+  .ccol { display:flex; gap:6px; flex-wrap:wrap; }
+  .ccol button { width:24px; height:24px; border-radius:50%; border:2px solid transparent; padding:0; cursor:pointer; background:var(--c); }
+  .ccol button.on { border-color:#fff; box-shadow:0 0 0 2px #0d1117 inset; }
+  .ccol button.def { background:conic-gradient(#58a6ff 0 25%, #3fb950 0 50%, #d29922 0 75%, #a371f7 0); }
+  @media (min-width:760px) {
+    #cardsEd .box { width:min(900px,96vw); }
+    .crow { grid-template-columns:minmax(90px,1fr) auto auto auto; padding:6px 2px; }
+    .crow .csize, .crow .ccol { grid-column:auto; } .crow .ccol { flex-wrap:nowrap; }
+  }
+  #cardsEd .btns { display:flex; gap:8px; margin-top:10px; }
+  #cardsEd .btns button { flex:1; padding:10px; border-radius:10px; border:1px solid #30363d; background:#161b22; color:var(--text); font-size:16px; cursor:pointer; }
+  #modes .done.alt { background:#1f6feb22; border-color:#1f6feb; }
   /* PC info switched off: the face (if it's on) or a quiet clock stays in the background */
   #idle { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
   #idle.hidden { display:none; }
@@ -192,11 +230,11 @@
 
   <!-- PC mode -->
   <div id="pc" class="grid">
-    <div class="card"><div class="label">CPU</div><div class="value"><span id="cpu">–</span><span class="unit">%</span></div>
+    <div class="card" data-c="cpu"><div class="label">CPU</div><div class="value"><span id="cpu">–</span><span class="unit">%</span></div>
       <div class="bar"><i id="cpuBar"></i></div><div class="sub" id="cpuSub"> </div><canvas class="spark" data-k="cpu"></canvas></div>
-    <div class="card"><div class="label">GPU</div><div class="value"><span id="gpu">–</span><span class="unit">%</span></div>
+    <div class="card" data-c="gpu"><div class="label">GPU</div><div class="value"><span id="gpu">–</span><span class="unit">%</span></div>
       <div class="bar"><i id="gpuBar"></i></div><div class="sub" id="gpuSub"> </div><canvas class="spark" data-k="gpu"></canvas></div>
-    <div class="card span2" id="weather">
+    <div class="card" data-c="weather" id="weather">
       <div class="wNow">
         <div class="label"><span data-en="Weather">Погода</span> · <span id="wCity"></span></div>
         <div class="wTop"><span class="wIcon" id="wIcon">·</span><div class="value"><span id="wTemp">–</span><span class="unit">°C</span></div>
@@ -205,14 +243,14 @@
       </div>
       <div class="wHours" id="wHours"></div>
     </div>
-    <div class="card"><div class="label">VRAM</div><div class="value"><span id="vram">–</span><span class="unit">GB</span></div>
+    <div class="card" data-c="vram"><div class="label">VRAM</div><div class="value"><span id="vram">–</span><span class="unit">GB</span></div>
       <div class="bar"><i id="vramBar"></i></div><div class="sub" id="vramSub"> </div><canvas class="spark" data-k="vram"></canvas></div>
-    <div class="card"><div class="label">RAM</div><div class="value"><span id="ram">–</span><span class="unit">%</span></div>
+    <div class="card" data-c="ram"><div class="label">RAM</div><div class="value"><span id="ram">–</span><span class="unit">%</span></div>
       <div class="bar"><i id="ramBar"></i></div><div class="sub" id="ramSub"> </div><canvas class="spark" data-k="ram"></canvas></div>
-    <div class="card"><div class="label" data-en="Network">Мережа</div><div class="value net">
+    <div class="card" data-c="net"><div class="label" data-en="Network">Мережа</div><div class="value net">
       ↓ <span id="down">–</span><span class="unit" id="downU">KB/s</span><br>↑ <span id="up">–</span><span class="unit" id="upU">KB/s</span></div><canvas class="spark" data-k="net"></canvas></div>
-    <div class="card"><div class="label">t° GPU</div><div class="value"><span id="temps">–</span></div><div class="sub" id="tempsSub"> </div><canvas class="spark" data-k="gpu_temp"></canvas></div>
-    <div class="card disks"><div class="label" data-en="Disk usage">Заповненість дисків</div><div class="drow" id="drow"></div></div>
+    <div class="card" data-c="temp"><div class="label">t° GPU</div><div class="value"><span id="temps">–</span></div><div class="sub" id="tempsSub"> </div><canvas class="spark" data-k="gpu_temp"></canvas></div>
+    <div class="card disks" data-c="disks"><div class="label" data-en="Disk usage">Заповненість дисків</div><div class="drow" id="drow"></div></div>
   </div>
 
   <!-- Dota mode -->
@@ -238,7 +276,14 @@
   <h3 data-en="What to show">Що показувати</h3>
   <div class="hint" data-en="Untick what you don't need. Saved on the PC, so the app and the browser agree.">Зніми галочки з того, що не потрібно. Зберігається на ПК, тож застосунок і браузер працюють однаково.</div>
   <div id="modesList"></div>
+  <button class="done alt" id="cardsOpen" data-en="Customize cards…">Налаштувати плашки…</button>
   <button class="done" id="modesDone" data-en="Done">Готово</button>
+</div></div>
+<div id="cardsEd"><div class="box">
+  <h3 data-en="Cards">Плашки</h3>
+  <div class="hint" data-en="Tick what to show, move with the arrows, pick a size and a colour. Changes show right away and are saved on the PC.">Галочка вмикає плашку, стрілки змінюють порядок, далі розмір і колір. Зміни видно одразу, вони зберігаються на ПК.</div>
+  <div id="cardsList"></div>
+  <div class="btns"><button id="cardsReset" data-en="Reset">Скинути</button><button id="cardsDone" data-en="Done">Готово</button></div>
 </div></div>
 
 <!-- kill reactions overlay -->
@@ -549,6 +594,78 @@ $('gear').addEventListener('click', ev => { ev.stopPropagation(); openModes(); }
 $('modesDone').addEventListener('click', ev => { ev.stopPropagation(); $('modes').classList.remove('on'); });
 $('modes').addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.id === 'modes') $('modes').classList.remove('on'); });
 
+// ---------- PC cards: order, hidden ones, size and colour (stored on the PC, edited from gear -> Cards) ----------
+const CARDS = [['cpu', 'CPU'], ['gpu', 'GPU'], ['weather', T('Погода', 'Weather')], ['vram', 'VRAM'], ['ram', 'RAM'],
+  ['net', T('Мережа', 'Network')], ['temp', 't° GPU'], ['disks', T('Диски', 'Disks')]];
+const CARD_DEF_SIZE = { weather: 2, disks: 4 };
+const CARD_COLORS = ['#58a6ff', '#39c5cf', '#3fb950', '#e2b866', '#d29922', '#ff7b54', '#f85149', '#db61a2', '#a371f7'];
+const SIZES = [[1, T('Звичайна', 'Normal')], [2, T('Широка', 'Wide')], [4, T('Весь рядок', 'Full row')]];
+const layoutDefault = () => ({ order: CARDS.map(c => c[0]), hidden: [], size: {}, color: {} });
+let layout = null, layoutSent = 0, layoutSaveT = 0;
+const cardSize = id => layout.size[id] || CARD_DEF_SIZE[id] || 1;
+function applyLayout(l, mine) {
+  if (!l) return;
+  // right after our own change the server may still answer with the old layout: ignore it for a moment
+  if (!mine && (Date.now() - layoutSent < 4000 || JSON.stringify(l) === JSON.stringify(layout))) return;
+  layout = l;
+  const pc = $('pc');
+  for (const id of l.order) { const c = pc.querySelector('[data-c="' + id + '"]'); if (c) pc.appendChild(c); }
+  for (const c of pc.querySelectorAll('[data-c]')) {
+    const id = c.dataset.c, col = l.color[id];
+    c.classList.toggle('hidden', l.hidden.includes(id));
+    c.classList.remove('sz1', 'sz2', 'sz4'); c.classList.add('sz' + cardSize(id));
+    c.classList.toggle('cc', !!col);
+    if (col) c.style.setProperty('--cc', col); else c.style.removeProperty('--cc');
+  }
+  requestAnimationFrame(drawSparks);
+  if ($('cardsEd').classList.contains('on')) renderCardsEd();
+}
+function saveLayout() {
+  layoutSent = Date.now();
+  applyLayout(layout, true);
+  if (DEMO) return;
+  clearTimeout(layoutSaveT);
+  layoutSaveT = setTimeout(() => {
+    layoutSent = Date.now();
+    fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout }) }).catch(() => {});
+  }, 250);
+}
+function renderCardsEd() {
+  const box = $('cardsList'); box.innerHTML = '';
+  layout.order.forEach((id, i) => {
+    const row = document.createElement('div'), off = layout.hidden.includes(id);
+    row.className = 'crow' + (off ? ' off' : '');
+    row.innerHTML = '<label class="cname"><input type="checkbox"><b></b></label><div class="cmove"><button>▲</button><button>▼</button></div>'
+      + '<div class="csize"></div><div class="ccol"></div>';
+    const cb = row.querySelector('input'), [up, down] = row.querySelectorAll('.cmove button');
+    row.querySelector('b').textContent = CARDS.find(c => c[0] === id)[1];
+    cb.checked = !off;
+    cb.onchange = () => { layout.hidden = cb.checked ? layout.hidden.filter(h => h !== id) : layout.hidden.concat(id); saveLayout(); };
+    const move = d => { const o = layout.order, j = i + d; [o[i], o[j]] = [o[j], o[i]]; saveLayout(); };
+    up.disabled = i === 0; down.disabled = i === layout.order.length - 1;
+    up.setAttribute('aria-label', T('Вище', 'Up')); down.setAttribute('aria-label', T('Нижче', 'Down'));
+    up.onclick = () => move(-1); down.onclick = () => move(1);
+    for (const [n, name] of SIZES) {
+      const b = document.createElement('button'); b.textContent = name; b.classList.toggle('on', cardSize(id) === n);
+      b.onclick = () => { if (n === (CARD_DEF_SIZE[id] || 1)) delete layout.size[id]; else layout.size[id] = n; saveLayout(); };
+      row.querySelector('.csize').appendChild(b);
+    }
+    for (const col of [''].concat(CARD_COLORS)) {
+      const b = document.createElement('button');
+      if (col) b.style.setProperty('--c', col); else b.className = 'def';
+      b.setAttribute('aria-label', col || T('Стандартний колір', 'Default colour'));
+      b.classList.toggle('on', (layout.color[id] || '') === col);
+      b.onclick = () => { if (col) layout.color[id] = col; else delete layout.color[id]; saveLayout(); };
+      row.querySelector('.ccol').appendChild(b);
+    }
+    box.appendChild(row);
+  });
+}
+$('cardsOpen').addEventListener('click', ev => { ev.stopPropagation(); $('modes').classList.remove('on'); renderCardsEd(); $('cardsEd').classList.add('on'); });
+$('cardsDone').addEventListener('click', ev => { ev.stopPropagation(); $('cardsEd').classList.remove('on'); });
+$('cardsReset').addEventListener('click', ev => { ev.stopPropagation(); layout = layoutDefault(); saveLayout(); });
+$('cardsEd').addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.id === 'cardsEd') $('cardsEd').classList.remove('on'); });
+
 // ---------- history curves (3 minutes, one point a second; the PC keeps the history) ----------
 const HIST_N = 180, hist = { cpu: [], gpu: [], vram: [], ram: [], gpu_temp: [], down: [], up: [] };
 const SPARK_COL = { cpu: '#58a6ff', gpu: '#3fb950', vram: '#a371f7', ram: '#d29922', gpu_temp: '#ff7b54', down: '#58a6ff', up: '#a371f7' };
@@ -589,21 +706,22 @@ function drawSparks() {
     if (!W || !H) continue;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const g = c.getContext('2d'); g.clearRect(0, 0, W, H);
-    const k = c.dataset.k;
+    const k = c.dataset.k, cc = c.parentNode.style.getPropertyValue('--cc');
     if (k === 'net') {
       const vals = hist.down.concat(hist.up).filter(v => v != null);
       const hi = Math.max(50, ...vals) * 1.15;   // KB/s, scales to the busiest moment on screen
       drawLine(g, W, H, hist.up, 0, hi, SPARK_COL.up, false);
-      drawLine(g, W, H, hist.down, 0, hi, SPARK_COL.down, true);
+      drawLine(g, W, H, hist.down, 0, hi, cc || SPARK_COL.down, true);
     } else if (k === 'gpu_temp') {
       const vals = hist.gpu_temp.filter(v => v != null);
-      drawLine(g, W, H, hist.gpu_temp, Math.min(30, ...vals), Math.max(90, ...vals), SPARK_COL.gpu_temp, true);
+      drawLine(g, W, H, hist.gpu_temp, Math.min(30, ...vals), Math.max(90, ...vals), cc || SPARK_COL.gpu_temp, true);
     } else {
-      drawLine(g, W, H, hist[k], 0, 100, SPARK_COL[k], true);
+      drawLine(g, W, H, hist[k], 0, 100, cc || SPARK_COL[k], true);
     }
   }
 }
 addEventListener('resize', drawSparks);
+applyLayout(layoutDefault(), true);
 if (DEMO) { for (let i = 0; i < HIST_N; i++) { demoSt.t0 -= 1000; const d = demoState(); const g = d.pc.gpu;
   histPush({ cpu: d.pc.cpu.load, gpu: g.load, vram: g.vram_used / g.vram_total * 100, ram: d.pc.ram.percent, gpu_temp: g.temp, down: d.pc.net.down, up: d.pc.net.up }); }
   demoSt.t0 = performance.now(); }
@@ -613,7 +731,7 @@ async function tick() {
   try {
     const s = DEMO ? demoState() : await (await fetch('/api/state', { cache: 'no-store' })).json();
     const pc = s.pc;
-    applyFeatures(s.features);
+    applyFeatures(s.features); applyLayout(s.layout);
     handleFx(s); handleWotCard(s); handleBomb(s);
     $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + (LANG === 'en' ? 'EN' : 'УКР') + '  ·  © 2026 bVd';
 
