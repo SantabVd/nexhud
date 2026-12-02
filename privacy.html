@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NexHUD: політика конфіденційності</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  body { margin:0; background:#0a0d12; color:#ede6d6; font:400 17px/1.65 "Onest", "Segoe UI", system-ui, sans-serif; }
+  main { width:min(720px, 100% - 40px); margin:0 auto; padding:70px 0 90px; }
+  a { color:#e2b866; }
+  h1 { font:800 clamp(28px, 4vw, 40px)/1.1 "Unbounded", system-ui, sans-serif; margin:24px 0 8px; }
+  h2 { font:600 19px/1.3 "Unbounded", system-ui, sans-serif; margin:36px 0 8px; }
+  .date { color:#8d929b; font-size:15px; }
+  p, li { color:#cfc8b8; }
+  .en { margin-top:70px; padding-top:40px; border-top:1px solid #232b37; }
+</style>
+</head>
+<body>
+<main>
+  <a href="index.html">← NexHUD</a>
+
+  <h1>Політика конфіденційності</h1>
+  <div class="date">Оновлено 2 грудня 2026</div>
+
+  <h2>Коротко</h2>
+  <p>NexHUD не збирає персональних даних, не має облікових записів, реклами чи аналітики. Показники твого ПК і дані матчів передаються лише між твоїм комп'ютером і твоїм телефоном у домашній мережі.</p>
+
+  <h2>Що робить програма на ПК</h2>
+  <ul>
+    <li>Читає навантаження процесора, відеокарти, пам'яті, мережі й заповненість дисків.</li>
+    <li>Отримує події від CS2 і Dota 2 через офіційний Game State Integration і від World of Tanks через мод клієнта. Ці дані не виходять за межі твого ПК і телефона.</li>
+    <li>Зберігає статистику матчів і налаштування у файлах на твоєму ПК (папка %LOCALAPPDATA%\PhoneDashboard).</li>
+  </ul>
+
+  <h2>Які запити йдуть в інтернет</h2>
+  <p>Лише для погоди:</p>
+  <ul>
+    <li><b>ip-api.com</b>: щоб визначити твоє місто за IP-адресою, якщо ти не вказав місто сам.</li>
+    <li><b>Open-Meteo</b> (api.open-meteo.com, geocoding-api.open-meteo.com): прогноз погоди і пошук міста за назвою.</li>
+  </ul>
+  <p>Ці сервіси бачать твою IP-адресу, як і будь-який сайт, який ти відкриваєш. Ніяких інших даних їм не передається.</p>
+
+  <h2>Застосунок для Android</h2>
+  <p>Застосунок підключається лише до програми на твоєму ПК за адресою, яку ти вказав. Він має тільки дозволи на мережу і на те, щоб тримати екран увімкненим. Доступу до контактів, файлів, камери чи місцезнаходження він не просить і нічого не відправляє розробнику.</p>
+
+  <h2>Контакт</h2>
+  <p>Питання про конфіденційність: через сторінку проєкту на GitHub.</p>
+
+  <div class="en">
+    <h1>Privacy policy</h1>
+    <div class="date">Updated 2 December 2026</div>
+    <h2>In short</h2>
+    <p>NexHUD collects no personal data and has no accounts, ads or analytics. Your PC stats and match data travel only between your computer and your phone on your home network.</p>
+    <h2>What the PC program does</h2>
+    <ul>
+      <li>Reads CPU, GPU, memory, network load and disk usage.</li>
+      <li>Receives events from CS2 and Dota 2 through the official Game State Integration and from World of Tanks through a client mod. This data never leaves your PC and phone.</li>
+      <li>Keeps match statistics and settings in files on your PC (%LOCALAPPDATA%\PhoneDashboard).</li>
+    </ul>
+    <h2>What goes to the internet</h2>
+    <p>Only weather requests: <b>ip-api.com</b> to find your city from your IP address when you haven't set one, and <b>Open-Meteo</b> for the forecast and city search. These services see your IP address, like any website you open. Nothing else is sent to them.</p>
+    <h2>Android app</h2>
+    <p>The app connects only to the program on your PC, at the address you entered. Its only permissions are network access and keeping the screen on. It does not ask for contacts, files, camera or location, and sends nothing to the developer.</p>
+    <h2>Contact</h2>
+    <p>Privacy questions: through the project page on GitHub.</p>
+  </div>
+</main>
+</body>
+</html>
