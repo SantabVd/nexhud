@@ -277,6 +277,7 @@
   <div class="hint" data-en="Untick what you don't need. Saved on the PC, so the app and the browser agree.">Зніми галочки з того, що не потрібно. Зберігається на ПК, тож застосунок і браузер працюють однаково.</div>
   <div id="modesList"></div>
   <button class="done alt" id="cardsOpen" data-en="Customize cards…">Налаштувати плашки…</button>
+  <button class="done alt" id="panelOpen" data-en="Control panel (music, volume)…">Панель керування (музика, гучність)…</button>
   <button class="done" id="modesDone" data-en="Done">Готово</button>
 </div></div>
 <div id="cardsEd"><div class="box">
@@ -661,6 +662,7 @@ function renderCardsEd() {
     box.appendChild(row);
   });
 }
+$('panelOpen').addEventListener('click', ev => { ev.stopPropagation(); location.href = '/panel?lang=' + LANG; });
 $('cardsOpen').addEventListener('click', ev => { ev.stopPropagation(); $('modes').classList.remove('on'); renderCardsEd(); $('cardsEd').classList.add('on'); });
 $('cardsDone').addEventListener('click', ev => { ev.stopPropagation(); $('cardsEd').classList.remove('on'); });
 $('cardsReset').addEventListener('click', ev => { ev.stopPropagation(); layout = layoutDefault(); saveLayout(); });
