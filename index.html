@@ -91,6 +91,7 @@
   .killfeed { right:3%; top:5%; font:600 11px var(--body); color:#fff; background:rgba(0,0,0,.45); padding:3px 8px; border-left:2px solid #e2b866; opacity:0; transition:opacity .3s; }
   .killfeed.on { opacity:1; }
 
+  .screen canvas.game { position:absolute; inset:0; width:100%; height:100%; display:block; }
   .phone { position:absolute; right:-2%; bottom:2%; width:58%; z-index:2; transform:translate3d(calc(var(--mx) * 16px), calc(var(--px) * -70px + var(--my) * 8px), 0) rotate(-2deg); }
   .device { position:relative; padding:10px 14px; border-radius:26px; background:linear-gradient(145deg,#2a2f38,#0b0d11 60%,#1d2129); box-shadow:0 50px 90px -30px #000, 0 0 0 1px #2d3440, inset 0 0 0 2px #05070a; }
   .device::after { content:""; position:absolute; left:6px; top:50%; width:4px; height:18%; transform:translateY(-50%); border-radius:4px; background:#050608; }
@@ -232,8 +233,7 @@
       <div class="desk" aria-hidden="true">
         <div class="monitor">
           <div class="screen scene">
-            <i class="hill"></i><i class="wall"></i><i class="crate"></i><i class="foe" id="foe"></i><i class="gun"></i>
-            <i class="cross"></i><i class="hit" id="hit"></i><i class="killfeed" id="feed">bVd  ⌖  enemy</i>
+            <canvas class="game" id="game"></canvas>
           </div>
           <div class="stand"></div>
         </div>
@@ -458,23 +458,218 @@ for (const p of PADS) {
   pads.appendChild(box);
 }
 
-// ---------- hero: a shot on the monitor, the phone answers ----------
+// ---------- hero: a small shooter on the monitor; every kill there sets off the phone ----------
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HERO_FX = [
-  { kind: 'c_hs', title: 'HEADSHOT!', sub: 'AWP' },
+  { kind: 'c_hs', title: 'HEADSHOT!', sub: 'AWP', hs: true },
   { kind: 'c_kill', title: T('ВБИВСТВО!', 'KILL!'), sub: 'AK-47' },
   { kind: 'c_multi', title: 'DOUBLE KILL', sub: 'M4A1-S', level: 2 },
-  { kind: 'c_multi', title: 'ACE!', sub: T('5 вбивств за раунд', '5 kills in one round'), level: 5 },
+  { kind: 'c_multi', title: 'ACE!', sub: T('5 вбивств за раунд', '5 kills in one round'), level: 5, hs: true },
 ];
+const Game = (() => {
+  const cv = document.getElementById('game'), g = cv.getContext('2d');
+  let W = 0, H = 0;
+  const size = () => {
+    const d = Math.min(2, window.devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+  };
+  new ResizeObserver(size).observe(cv); size();
+  const NAMES = ['Rival', 'xX_Nova', 'k1ller', 'Ghost', 'Tempo'];
+  const st = {
+    foe: { x: 0.6, dir: 1, alive: true, die: 0, name: 'Rival' }, aim: { x: 0, y: 0 }, aiming: null, flash: 0, recoil: 0, hit: 0, hs: false,
+    ammo: 30, feed: [], start: performance.now(), score: [7, 5], kills: 0,
+  };
+  // the street: everything below is in screen fractions, then shifted by the aim (the camera turns, the crosshair stays)
+  const VP = { x: 0.5, y: 0.46 };
+  const sky = [[0.03, 0.30], [0.08, 0.22], [0.13, 0.33], [0.40, 0.27], [0.45, 0.35], [0.52, 0.24], [0.58, 0.31], [0.66, 0.36], [0.86, 0.26], [0.92, 0.33]];
+  function foeGeom(t) {
+    const f = st.foe, foot = H * 0.70, h = H * 0.30, x = W * f.x;
+    return { x, foot, h, headX: x, headY: foot - h * 0.9 };
+  }
+  function drawWorld(t) {
+    const ax = st.aim.x, ay = st.aim.y;
+    g.save(); g.translate(-ax, -ay);
+    const hy = H * VP.y, vx = W * VP.x;
+    // sky at dusk
+    const sg = g.createLinearGradient(0, -H * 0.1, 0, hy); sg.addColorStop(0, '#26324a'); sg.addColorStop(0.7, '#5b5466'); sg.addColorStop(1, '#c98a55');
+    g.fillStyle = sg; g.fillRect(-W * 0.2, -H * 0.2, W * 1.4, hy + H * 0.2);
+    g.fillStyle = 'rgba(255,190,120,.35)'; g.beginPath(); g.arc(vx + W * 0.05, hy - H * 0.02, H * 0.1, 0, 7); g.fill();
+    // far skyline
+    g.fillStyle = '#1d2230';
+    for (const [x, top] of sky) g.fillRect(W * x - W * 0.035, H * top, W * 0.07, hy - H * top + 1);
+    // ground with perspective lines
+    const gg = g.createLinearGradient(0, hy, 0, H * 1.2); gg.addColorStop(0, '#6b5b48'); gg.addColorStop(1, '#2b231c');
+    g.fillStyle = gg; g.fillRect(-W * 0.2, hy, W * 1.4, H);
+    g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 1;
+    for (let i = -6; i <= 6; i++) { g.beginPath(); g.moveTo(vx, hy); g.lineTo(vx + i * W * 0.22, H * 1.2); g.stroke(); }
+    for (let k = 1; k < 7; k++) { const y = hy + (H * 0.74) * Math.pow(k / 7, 1.8); g.beginPath(); g.moveTo(-W * 0.2, y); g.lineTo(W * 1.2, y); g.stroke(); }
+    // buildings on both sides, drawn as walls running to the vanishing point
+    const wall = (side, col, winCol) => {
+      const ex = side < 0 ? W * 0.30 : W * 0.70, ox = side < 0 ? -W * 0.2 : W * 1.2;
+      g.fillStyle = col; g.beginPath(); g.moveTo(ox, -H * 0.2); g.lineTo(ex, H * 0.26); g.lineTo(ex, H * 0.56); g.lineTo(ox, H * 1.25); g.closePath(); g.fill();
+      g.fillStyle = winCol;
+      for (let i = 0; i < 4; i++) {
+        const a = i / 4, b = a + 0.13;
+        const lx = (u) => ox + (ex - ox) * u, ty = (u) => -H * 0.2 + (H * 0.46) * u, by = (u) => H * 1.25 - (H * 0.69) * u;
+        for (const row of [0.25, 0.55]) {
+          g.beginPath();
+          g.moveTo(lx(a), ty(a) + (by(a) - ty(a)) * row); g.lineTo(lx(b), ty(b) + (by(b) - ty(b)) * row);
+          g.lineTo(lx(b), ty(b) + (by(b) - ty(b)) * (row + 0.16)); g.lineTo(lx(a), ty(a) + (by(a) - ty(a)) * (row + 0.16)); g.closePath(); g.fill();
+        }
+      }
+    };
+    wall(-1, '#3d342c', 'rgba(255,200,120,.18)'); wall(1, '#2e2a29', 'rgba(140,170,220,.14)');
+    // crates for cover
+    const crate = (x, y, s) => {
+      g.fillStyle = '#7a5a33'; g.fillRect(x, y - s, s, s);
+      g.fillStyle = '#93703f'; g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s * 0.25, y - s * 1.18); g.lineTo(x + s * 1.25, y - s * 1.18); g.lineTo(x + s, y - s); g.fill();
+      g.fillStyle = '#5e4426'; g.beginPath(); g.moveTo(x + s, y - s); g.lineTo(x + s * 1.25, y - s * 1.18); g.lineTo(x + s * 1.25, y - s * 0.18); g.lineTo(x + s, y); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.strokeRect(x + 2, y - s + 2, s - 4, s - 4);
+      g.beginPath(); g.moveTo(x + 2, y - 2); g.lineTo(x + s - 2, y - s + 2); g.stroke();
+    };
+    crate(W * 0.70, H * 0.80, H * 0.16); crate(W * 0.22, H * 0.86, H * 0.2);
+    // the opponent
+    drawFoe(t);
+    g.restore();
+  }
+  function drawFoe(t) {
+    const f = st.foe, { x, foot, h } = foeGeom(t);
+    let rot = 0, alpha = 1;
+    if (!f.alive) { const k = Math.min(1, (t - f.die) / 450); rot = -k * k * 1.35; alpha = Math.max(0, 1 - Math.max(0, t - f.die - 1200) / 600); }
+    if (alpha <= 0) return;
+    const walk = f.alive && !st.aiming ? Math.sin(t / 110) : 0;
+    g.save(); g.globalAlpha = alpha; g.translate(x, foot); g.rotate(rot);
+    const u = h / 100;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 0, 16 * u, 4 * u, 0, 0, 7); g.fill();
+    g.fillStyle = '#20232a'; g.strokeStyle = '#ff7a45'; g.lineWidth = Math.max(1, 1.3 * u);
+    // legs
+    g.save(); g.translate(-5 * u, -46 * u); g.rotate(walk * 0.35); g.fillRect(-4 * u, 0, 8 * u, 46 * u); g.restore();
+    g.save(); g.translate(5 * u, -46 * u); g.rotate(-walk * 0.35); g.fillRect(-4 * u, 0, 8 * u, 46 * u); g.restore();
+    // body with vest
+    g.beginPath(); g.roundRect(-13 * u, -82 * u, 26 * u, 40 * u, 5 * u); g.fill(); g.stroke();
+    g.fillStyle = '#3a3f2c'; g.fillRect(-11 * u, -78 * u, 22 * u, 18 * u);
+    // arms and a rifle pointed to the side
+    g.fillStyle = '#20232a'; g.fillRect(-18 * u, -78 * u, 8 * u, 26 * u);
+    g.fillStyle = '#111'; g.fillRect(-30 * u, -60 * u, 48 * u, 6 * u); g.fillRect(-2 * u, -60 * u, 8 * u, 14 * u);
+    // head, helmet
+    g.fillStyle = '#c89b76'; g.beginPath(); g.arc(0, -90 * u, 8 * u, 0, 7); g.fill();
+    g.fillStyle = '#3a3f2c'; g.beginPath(); g.arc(0, -92 * u, 9.5 * u, Math.PI, 0); g.fill();
+    g.restore();
+    // name tag over a living opponent
+    if (f.alive) {
+      g.font = `600 ${Math.max(9, H * 0.032)}px Onest, system-ui, sans-serif`; g.textAlign = 'center';
+      g.fillStyle = '#ff7a45'; g.fillText(f.name, x, foot - h - H * 0.025);
+    }
+  }
+  function drawGun(t) {
+    const sway = reduced ? 0 : Math.sin(t / 700) * 3, r = st.recoil;
+    g.save(); g.translate(W * 0.80 + r * 10 + sway, H * 0.90 + r * 16 + Math.abs(sway) * 0.5); g.rotate(0.2 + r * 0.1);
+    const u = H / 260;
+    // muzzle flash at the end of the barrel
+    if (st.flash > 0) {
+      g.save(); g.translate(-112 * u, -26 * u); g.globalAlpha = st.flash;
+      const fg = g.createRadialGradient(0, 0, 0, 0, 0, 40 * u); fg.addColorStop(0, '#fff7d6'); fg.addColorStop(0.3, '#ffc24a'); fg.addColorStop(1, 'rgba(255,140,30,0)');
+      g.fillStyle = fg; g.beginPath();
+      for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, rr = (i % 2 ? 14 : 38) * u; g.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+      g.fill(); g.restore();
+    }
+    g.fillStyle = '#15171b';
+    g.beginPath(); g.moveTo(-110 * u, -30 * u); g.lineTo(-20 * u, -34 * u); g.lineTo(60 * u, -26 * u); g.lineTo(120 * u, 10 * u); g.lineTo(130 * u, 80 * u);
+    g.lineTo(40 * u, 80 * u); g.lineTo(20 * u, 0); g.lineTo(-110 * u, -20 * u); g.closePath(); g.fill();
+    g.fillStyle = '#2a2d33'; g.fillRect(-60 * u, -44 * u, 46 * u, 10 * u);            // sight
+    g.fillStyle = '#3a2a1c'; g.beginPath(); g.moveTo(10 * u, -20 * u); g.lineTo(40 * u, -18 * u); g.lineTo(30 * u, 30 * u); g.lineTo(5 * u, 28 * u); g.fill(); // magazine
+    g.strokeStyle = 'rgba(226,184,102,.35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-108 * u, -29 * u); g.lineTo(58 * u, -25 * u); g.stroke();
+    g.fillStyle = '#c89b76'; g.beginPath(); g.ellipse(70 * u, 40 * u, 26 * u, 18 * u, -0.4, 0, 7); g.fill();          // hand
+    g.restore();
+  }
+  function drawHud(t) {
+    const fs = Math.max(9, H * 0.05);
+    g.font = `700 ${fs}px Onest, system-ui, sans-serif`; g.textBaseline = 'alphabetic';
+    // crosshair, opens up for a moment after the shot
+    const cx = W / 2, cy = H / 2, gap = 4 + st.recoil * 10, len = 7;
+    g.strokeStyle = '#9cff9c'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(cx - gap - len, cy); g.lineTo(cx - gap, cy); g.moveTo(cx + gap, cy); g.lineTo(cx + gap + len, cy);
+    g.moveTo(cx, cy - gap - len); g.lineTo(cx, cy - gap); g.moveTo(cx, cy + gap); g.lineTo(cx, cy + gap + len); g.stroke();
+    if (st.hit > 0) {
+      g.strokeStyle = st.hs ? `rgba(255,80,60,${st.hit})` : `rgba(255,255,255,${st.hit})`; g.lineWidth = 2.5; const a = 9, b = 17;
+      g.beginPath(); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.moveTo(cx + sx * a, cy + sy * a); g.lineTo(cx + sx * b, cy + sy * b); } g.stroke();
+    }
+    // round timer and score
+    const left = Math.max(0, 115 - Math.floor((t - st.start) / 1000) % 116);
+    const timer = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+    g.textAlign = 'center'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(cx - fs * 2.6, 4, fs * 5.2, fs * 1.35);
+    g.fillStyle = '#5ab0ff'; g.fillText(st.score[0], cx - fs * 1.9, 4 + fs * 1.05);
+    g.fillStyle = '#fff'; g.fillText(timer, cx, 4 + fs * 1.05);
+    g.fillStyle = '#ff9a4a'; g.fillText(st.score[1], cx + fs * 1.9, 4 + fs * 1.05);
+    // health and ammo
+    g.textAlign = 'left'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(6, H - fs * 1.6, fs * 3.6, fs * 1.35);
+    g.fillStyle = '#e8f0e8'; g.fillText('✚ 100', 10, H - fs * 0.55);
+    g.textAlign = 'right'; g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(W - fs * 4.4 - 6, H - fs * 1.6, fs * 4.4, fs * 1.35);
+    g.fillStyle = st.ammo <= 8 ? '#ff6a4a' : '#e8f0e8'; g.fillText(st.ammo + ' / 90', W - 10, H - fs * 0.55);
+    // minimap: you in the middle, the opponent as a red dot
+    const mr = H * 0.14, mx = 8 + mr, my = 8 + mr;
+    g.fillStyle = 'rgba(10,14,20,.7)'; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 1; g.stroke();
+    g.fillStyle = '#e8f0e8'; g.beginPath(); g.moveTo(mx, my - 5); g.lineTo(mx + 4, my + 4); g.lineTo(mx - 4, my + 4); g.fill();
+    if (st.foe.alive) { g.fillStyle = '#ff5a3c'; g.beginPath(); g.arc(mx + (st.foe.x - 0.5) * mr * 1.4, my - mr * 0.55, 3, 0, 7); g.fill(); }
+    // kill feed, top right
+    g.font = `600 ${fs * 0.72}px Onest, system-ui, sans-serif`;
+    let y = 6;
+    for (const k of st.feed) {
+      const age = t - k.t; if (age > 5000) continue;
+      g.globalAlpha = Math.min(1, (5000 - age) / 600, age / 150);
+      const parts = [['bVd', '#5ab0ff'], ['  ' + k.gun + (k.hs ? '  ⌖' : '') + '  ', '#ddd'], [k.victim, '#ff9a4a']];
+      g.textAlign = 'left';
+      const w = parts.reduce((a, p) => a + g.measureText(p[0]).width, 0) + 14;
+      g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(W - w - 6, y, w, fs * 1.05);
+      g.fillStyle = '#e2b866'; g.fillRect(W - w - 6, y, 2, fs * 1.05);
+      let xx = W - w + 1;
+      for (const [txt, col] of parts) { g.fillStyle = col; g.fillText(txt, xx, y + fs * 0.76); xx += g.measureText(txt).width; }
+      g.globalAlpha = 1; y += fs * 1.2;
+    }
+  }
+  let last = performance.now(), running = false;
+  function frame(now) {
+    const dt = Math.min(50, now - last); last = now;
+    const f = st.foe;
+    if (f.alive && !st.aiming && !reduced) { f.x += f.dir * dt * 0.00009; if (f.x > 0.66 || f.x < 0.38) f.dir *= -1; }
+    // the camera turns towards the target before the shot, and drifts back after
+    const want = st.aiming ? { x: foeGeom(now).headX - W / 2, y: foeGeom(now).headY - H / 2 } : { x: reduced ? 0 : Math.sin(now / 1900) * W * 0.02, y: 0 };
+    const k = st.aiming ? 0.16 : 0.03;
+    st.aim.x += (want.x - st.aim.x) * k; st.aim.y += (want.y - st.aim.y) * k;
+    st.flash = Math.max(0, st.flash - dt / 70); st.recoil = Math.max(0, st.recoil - dt / 260); st.hit = Math.max(0, st.hit - dt / 380);
+    g.clearRect(0, 0, W, H);
+    drawWorld(now); drawGun(now); drawHud(now);
+    if (running) requestAnimationFrame(frame);
+  }
+  new IntersectionObserver(es => {
+    const vis = es[0].isIntersecting;
+    if (vis && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); } else if (!vis) running = false;
+  }).observe(cv);
+  function shoot(fx, onKill) {
+    if (!st.foe.alive || st.aiming) return;
+    st.aiming = true;
+    setTimeout(() => {
+      const now = performance.now();
+      st.flash = 1; st.recoil = 1; st.hit = 1; st.hs = !!fx.hs; st.ammo = st.ammo > 1 ? st.ammo - 1 : 30;
+      st.foe.alive = false; st.foe.die = now; st.aiming = null; st.kills++;
+      st.feed.unshift({ t: now, gun: fx.sub && fx.sub.length < 10 ? fx.sub : 'AK-47', hs: !!fx.hs, victim: st.foe.name }); st.feed.length = Math.min(st.feed.length, 3);
+      if (st.kills % 2 === 0) st.score[0]++;
+      setTimeout(onKill, 70);
+      setTimeout(() => {            // a new opponent walks in
+        st.foe = { x: 0.4 + Math.random() * 0.24, dir: Math.random() < 0.5 ? -1 : 1, alive: true, die: 0, name: NAMES[st.kills % NAMES.length] };
+      }, 2300);
+    }, 520);
+  }
+  return { shoot, draw: () => frame(performance.now()) };
+})();
+
 let heroN = 0;
 function heroShot() {
   if (document.hidden) return;
   const r = heroDash.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;   // only while it is on screen
-  const hit = document.getElementById('hit'), foe = document.getElementById('foe'), feed = document.getElementById('feed');
-  hit.classList.remove('on'); void hit.offsetWidth; hit.classList.add('on');
-  foe.classList.add('down'); feed.classList.add('on');
-  send(heroDash, Object.assign({ type: 'fx' }, HERO_FX[heroN++ % HERO_FX.length]));
-  setTimeout(() => { foe.classList.remove('down'); feed.classList.remove('on'); }, 2600);
+  const fx = HERO_FX[heroN++ % HERO_FX.length];
+  Game.shoot(fx, () => send(heroDash, { type: 'fx', kind: fx.kind, title: fx.title, sub: fx.sub || '', level: fx.level || 1 }));
 }
 heroDash.addEventListener('load', () => { setTimeout(heroShot, 1600); if (!reduced) setInterval(heroShot, 7000); });
 
