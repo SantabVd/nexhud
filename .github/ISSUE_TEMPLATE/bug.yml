@@ -1,0 +1,22 @@
+name: "🐞 Проблема / Problem"
+description: "Щось не працює / Something doesn't work"
+title: "Проблема: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "Що сталося? / What happened?"
+      description: "І що ти очікував побачити. / And what you expected to see."
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: "Де? / Where?"
+      description: "ПК-програма, застосунок, гра (CS2, Dota 2, WoT)… / PC program, app, game…"
+  - type: input
+    id: system
+    attributes:
+      label: "Windows і телефон / Windows and phone"
+      description: "Напр. Windows 11, Samsung A52 (Android 13) / e.g. Windows 11, Samsung A52 (Android 13)"

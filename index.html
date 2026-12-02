@@ -99,7 +99,7 @@
   .device .glare { position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, rgba(255,255,255,.06) 0 30%, transparent 30%); border-radius:14px; }
 
   /* ---------- sections ---------- */
-  section { padding:120px 0; position:relative; }
+  section { padding:120px 0; position:relative; scroll-margin-top:40px; }
   h2 { font:800 clamp(30px, 3.6vw, 50px)/1.08 var(--display); letter-spacing:-.015em; margin:0 0 18px; text-wrap:balance; }
   .intro { color:#c9c2b2; max-width:58ch; margin:0 0 48px; font-size:18px; }
 
@@ -143,6 +143,20 @@
   .req li::before { content:""; position:absolute; left:0; top:.55em; width:12px; height:13px; background:var(--gold-mid); clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
   .note { margin-top:26px; padding:16px 18px; border-radius:12px; background:rgba(0,0,0,.25); border:1px dashed #3a3326; font-size:15px; color:#bdb6a6; }
   .note b { color:var(--bone); }
+
+  /* feedback + support */
+  .talk .grid2 { display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:28px; align-items:stretch; }
+  .talk .ask { padding:8px 0; }
+  .talk .ask .ctas { margin-top:6px; }
+  .talk .hint2 { margin-top:14px; font-size:14px; color:var(--mute); }
+  .support { position:relative; overflow:hidden; padding:40px 36px; border-radius:24px; border:1px solid #3a3326;
+    background:radial-gradient(ellipse 90% 80% at 0% 100%, rgba(226,184,102,.16), transparent 65%), var(--plate); }
+  .support h3 { font:800 26px/1.15 var(--display); margin:0 0 12px; }
+  .support p { color:#cfc8b8; margin:0 0 26px; }
+  .support .hex { position:absolute; right:-40px; top:-40px; width:180px; height:200px; opacity:.12; background:var(--metal);
+    clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+  .btn[aria-disabled="true"] { opacity:.55; pointer-events:none; }
+  @media (max-width: 960px) { .talk .grid2 { grid-template-columns:1fr; } .support { padding:30px 24px; } }
 
   /* faq */
   details { border-top:1px solid var(--edge); padding:20px 0; max-width:780px; }
@@ -193,6 +207,7 @@
   <nav>
     <a class="hide-s" href="#try" data-en="Try it">Спробуй</a>
     <a class="hide-s" href="#how" data-en="How it works">Як це працює</a>
+    <a class="hide-s" href="#talk" data-en="Support">Підтримати</a>
     <a href="#get" data-en="Download">Завантажити</a>
     <button class="lang" id="langBtn" type="button">EN</button>
   </nav>
@@ -313,6 +328,27 @@
     </div>
   </section>
 
+  <!-- feedback and support -->
+  <section class="talk" id="talk" style="padding-top:40px">
+    <div class="wrap grid2">
+      <div class="ask">
+        <h2 data-en="What's missing?">Чого не вистачає?</h2>
+        <p class="intro" style="margin-bottom:28px" data-en="Another game, a new animation, a screen you would keep on the phone all day: write it down. Early access is shaped by what players ask for.">Ще одна гра, нова анімація, екран, який ти тримав би на телефоні весь день: напиши. Ранній доступ складається з того, про що просять гравці.</p>
+        <div class="ctas">
+          <a class="btn gold" id="ideaBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span data-en="Suggest a feature">Запропонувати функцію</span></a>
+          <a class="btn line" id="bugBtn" href="#" target="_blank" rel="noopener"><span data-en="Report a problem">Повідомити про проблему</span></a>
+        </div>
+        <div class="hint2" data-en="Opens a short form on GitHub (a free account is needed). Everyone can see and upvote ideas there.">Відкриється коротка форма на GitHub (потрібен безкоштовний акаунт). Там ідеї бачать усі й можуть за них голосувати.</div>
+      </div>
+      <div class="support">
+        <div class="hex"></div>
+        <h3 data-en="Support the project">Підтримай проєкт</h3>
+        <p data-en="NexHUD is made by one person in spare time. Early access stays free; if the phone next to your monitor makes your games better, a coffee helps the next game and the next animation happen sooner.">NexHUD робить одна людина у вільний час. Ранній доступ лишається безкоштовним. Якщо телефон біля монітора робить твої ігри кращими, кава допоможе швидше додати наступну гру й наступну анімацію.</p>
+        <a class="btn gold" id="donateBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.2 5 6.6 5c2 0 3.4 1.1 4.4 2.5C12 6.1 13.4 5 15.4 5c3.4 0 5.4 3.6 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg><span id="donateText" data-en="Support NexHUD">Підтримати NexHUD</span></a>
+      </div>
+    </div>
+  </section>
+
   <!-- faq -->
   <section id="faq" style="padding-top:40px">
     <div class="wrap">
@@ -332,7 +368,7 @@
 <footer>
   <div class="wrap">
     <span>© 2026 bVd. NexHUD</span>
-    <span><a href="privacy.html" data-en="Privacy policy">Політика конфіденційності</a></span>
+    <span><a href="#talk" data-en="Suggest a feature">Запропонувати функцію</a> &nbsp; <a href="privacy.html" data-en="Privacy policy">Політика конфіденційності</a></span>
   </div>
 </footer>
 
@@ -340,6 +376,9 @@
 // ---------- where the files live (fill in when the release is published) ----------
 const DOWNLOAD_WIN = 'download/NexHUD-Setup.exe';
 const DOWNLOAD_APK = 'download/NexHUD.apk';
+// feedback goes to GitHub Issues of the public site repo; the support link is set once the donation page exists
+const REPO = 'https://github.com/SantabVd/nexhud';
+const DONATE_URL = '';
 
 // ---------- language: Ukrainian or English, from ?lang=, the saved choice or the browser ----------
 const LANG = (() => {
@@ -359,6 +398,11 @@ langBtn.textContent = LANG === 'en' ? 'УКР' : 'EN';
 langBtn.onclick = () => { location.search = '?lang=' + (LANG === 'en' ? 'uk' : 'en'); };
 document.getElementById('dlWin').href = DOWNLOAD_WIN;
 document.getElementById('dlApk').href = DOWNLOAD_APK;
+document.getElementById('ideaBtn').href = REPO + '/issues/new?template=idea.yml';
+document.getElementById('bugBtn').href = REPO + '/issues/new?template=bug.yml';
+const donateBtn = document.getElementById('donateBtn');
+if (DONATE_URL) donateBtn.href = DONATE_URL;
+else { donateBtn.setAttribute('aria-disabled', 'true'); donateBtn.removeAttribute('href'); document.getElementById('donateText').textContent = T('Посилання скоро з\'явиться', 'Link coming soon'); }
 document.getElementById('dlWinTop').href = DOWNLOAD_WIN;
 for (const id of ['dlWin', 'dlWinTop', 'dlApk']) document.getElementById(id).setAttribute('download', '');
 

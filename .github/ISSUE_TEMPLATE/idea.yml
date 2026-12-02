@@ -1,0 +1,20 @@
+name: "💡 Ідея / Feature idea"
+description: "Чого не вистачає в NexHUD? / What is missing in NexHUD?"
+title: "Ідея: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Що додати? / What should be added?"
+      description: "Нова гра, анімація, екран, показник… / A new game, animation, screen, reading…"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Як ти б цим користувався? / How would you use it?"
+  - type: input
+    id: games
+    attributes:
+      label: "В які ігри граєш? / Which games do you play?"
