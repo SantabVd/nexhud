@@ -188,6 +188,30 @@
   #modes b { display:block; font-size:clamp(15px,3.8vmin,19px); }
   #modes small { color:var(--dim); font-size:13px; }
   #modes .done { margin-top:12px; width:100%; padding:10px; border-radius:10px; border:1px solid #30363d; background:#161b22; color:var(--text); font-size:16px; cursor:pointer; }
+  /* music card: cover, title, three buttons; tapping the text opens the full panel */
+  #pc .disks:not(.sz4) .disk .sub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mediaCard { flex-direction:row; align-items:center; gap:1.8vmin; padding:8px 12px; }
+  .mArt { align-self:stretch; aspect-ratio:1; flex:none; border-radius:10px; overflow:hidden; background:#0d1117; position:relative; max-width:34%; }
+  .mArt img { width:100%; height:100%; object-fit:cover; display:none; }
+  .mArt.has img { display:block; }
+  .mArt svg { position:absolute; inset:0; margin:auto; width:46%; height:46%; color:#30363d; }
+  .mArt.has svg { display:none; }
+  .mInfo { flex:1; min-width:0; display:flex; flex-direction:column; justify-content:center; gap:.3em; cursor:pointer; }
+  .mInfo .label { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #mTitle { font-weight:700; font-size:clamp(15px,4.6vmin,32px); line-height:1.12; overflow:hidden;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; }
+  #mArtist { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .mBtns { display:flex; align-items:center; gap:1.2vmin; flex:none; }
+  .mBtns button { width:clamp(34px,10vmin,60px); height:clamp(34px,10vmin,60px); border-radius:50%; border:0; background:none; color:var(--text);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; padding:0; -webkit-tap-highlight-color:transparent; }
+  .mBtns button svg { width:58%; height:58%; }
+  .mBtns button:active { transform:scale(.9); }
+  .mBtns button:disabled { opacity:.25; }
+  .mBtns #mPP { background:var(--text); color:#000; width:clamp(42px,13vmin,78px); height:clamp(42px,13vmin,78px); }
+  .mBtns #mPP svg { width:46%; height:46%; }
+  #mediaCard.idle .mBtns { display:none; }
+  #mediaCard.idle #mTitle { color:var(--dim); font-weight:600; }
+  @media (orientation:landscape) { #mediaCard.sz1 .mArt, #mediaCard.sz1 #mPrev, #mediaCard.sz1 #mNext { display:none; } }
   /* card editor (gear -> Cards) */
   #cardsEd { position:fixed; inset:0; z-index:61; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.45); }
   #cardsEd.on { display:flex; }
@@ -250,6 +274,15 @@
     <div class="card" data-c="net"><div class="label" data-en="Network">Мережа</div><div class="value net">
       ↓ <span id="down">–</span><span class="unit" id="downU">KB/s</span><br>↑ <span id="up">–</span><span class="unit" id="upU">KB/s</span></div><canvas class="spark" data-k="net"></canvas></div>
     <div class="card" data-c="temp"><div class="label">t° GPU</div><div class="value"><span id="temps">–</span></div><div class="sub" id="tempsSub"> </div><canvas class="spark" data-k="gpu_temp"></canvas></div>
+    <div class="card" data-c="media" id="mediaCard">
+      <div class="mArt" id="mArt"><img id="mImg" alt=""><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6z"/></svg></div>
+      <div class="mInfo" id="mInfo"><div class="label" id="mApp" data-en="Music">Музика</div><div id="mTitle"></div><div class="sub" id="mArtist"></div></div>
+      <div class="mBtns">
+        <button id="mPrev" aria-label="Previous"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.4v14H6zM9.6 12 19 5v14z"/></svg></button>
+        <button id="mPP" aria-label="Play / pause"><svg viewBox="0 0 24 24" fill="currentColor"><path id="mPPIcon" d="M7 4.5v15l13-7.5z"/></svg></button>
+        <button id="mNext" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.6 5H18v14h-2.4zM5 5l9.4 7L5 19z"/></svg></button>
+      </div>
+    </div>
     <div class="card disks" data-c="disks"><div class="label" data-en="Disk usage">Заповненість дисків</div><div class="drow" id="drow"></div></div>
   </div>
 
@@ -296,6 +329,7 @@
 <div id="bombGlow"></div>
 <div id="bomb"><div class="bh"><span class="led"></span><span data-en="BOMB">БОМБА</span></div><div class="bt">40<small>.0</small></div><div class="bar"><i></i></div><div class="bn"></div></div>
 
+<script src="/static/pair-ui.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 // ---------- language: ?lang=uk|en|auto (saved), else the phone/browser language ----------
@@ -597,13 +631,15 @@ $('modes').addEventListener('click', ev => { ev.stopPropagation(); if (ev.target
 
 // ---------- PC cards: order, hidden ones, size and colour (stored on the PC, edited from gear -> Cards) ----------
 const CARDS = [['cpu', 'CPU'], ['gpu', 'GPU'], ['weather', T('Погода', 'Weather')], ['vram', 'VRAM'], ['ram', 'RAM'],
-  ['net', T('Мережа', 'Network')], ['temp', 't° GPU'], ['disks', T('Диски', 'Disks')]];
-const CARD_DEF_SIZE = { weather: 2, disks: 4 };
+  ['net', T('Мережа', 'Network')], ['temp', 't° GPU'], ['media', T('Музика', 'Music')], ['disks', T('Диски', 'Disks')]];
+const CARD_DEF_SIZE = { weather: 2, media: 2, disks: 4 };
+// disks share the last row with the music card; without it they take the whole row
+const defSize = id => id === 'disks' && !layout.hidden.includes('media') ? 2 : (CARD_DEF_SIZE[id] || 1);
 const CARD_COLORS = ['#58a6ff', '#39c5cf', '#3fb950', '#e2b866', '#d29922', '#ff7b54', '#f85149', '#db61a2', '#a371f7'];
 const SIZES = [[1, T('Звичайна', 'Normal')], [2, T('Широка', 'Wide')], [4, T('Весь рядок', 'Full row')]];
 const layoutDefault = () => ({ order: CARDS.map(c => c[0]), hidden: [], size: {}, color: {} });
 let layout = null, layoutSent = 0, layoutSaveT = 0;
-const cardSize = id => layout.size[id] || CARD_DEF_SIZE[id] || 1;
+const cardSize = id => layout.size[id] || defSize(id);
 function applyLayout(l, mine) {
   if (!l) return;
   // right after our own change the server may still answer with the old layout: ignore it for a moment
@@ -648,7 +684,7 @@ function renderCardsEd() {
     up.onclick = () => move(-1); down.onclick = () => move(1);
     for (const [n, name] of SIZES) {
       const b = document.createElement('button'); b.textContent = name; b.classList.toggle('on', cardSize(id) === n);
-      b.onclick = () => { if (n === (CARD_DEF_SIZE[id] || 1)) delete layout.size[id]; else layout.size[id] = n; saveLayout(); };
+      b.onclick = () => { if (n === defSize(id)) delete layout.size[id]; else layout.size[id] = n; saveLayout(); };
       row.querySelector('.csize').appendChild(b);
     }
     for (const col of [''].concat(CARD_COLORS)) {
@@ -724,6 +760,61 @@ function drawSparks() {
 }
 addEventListener('resize', drawSparks);
 applyLayout(layoutDefault(), true);
+
+// ---------- music card (the full panel is /panel); buttons need a paired phone, see pair-ui.js ----------
+const M_PLAY = 'M7 4.5v15l13-7.5z', M_PAUSE = 'M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z';
+let mSel = null, mThumb = undefined, mBusy = false;
+const mDemo = { id: 'demo', app: 'Spotify', title: 'Neon Skyline', artist: 'Night Drive Club', status: 'playing', thumb: null,
+  can: { play: true, next: true, prev: true } };
+function mediaShown() {
+  const c = $('mediaCard');
+  return !$('pc').classList.contains('hidden') && !c.classList.contains('hidden');
+}
+function renderMedia(s) {
+  mSel = s;
+  const c = $('mediaCard');
+  c.classList.toggle('idle', !s);
+  if (!s) {
+    $('mApp').textContent = T('Музика', 'Music'); $('mTitle').textContent = T('Нічого не грає', 'Nothing is playing'); $('mArtist').textContent = ' ';
+    $('mArt').classList.remove('has'); mThumb = null; return;
+  }
+  $('mApp').textContent = s.app + ' · ' + (s.status === 'playing' ? T('грає', 'playing') : T('пауза', 'paused'));
+  $('mTitle').textContent = s.title || T('Без назви', 'Untitled');
+  $('mArtist').textContent = s.artist || ' ';
+  $('mPPIcon').setAttribute('d', s.status === 'playing' ? M_PAUSE : M_PLAY);
+  $('mPP').disabled = !s.can.play; $('mPrev').disabled = !s.can.prev; $('mNext').disabled = !s.can.next;
+  if (s.thumb !== mThumb) {
+    mThumb = s.thumb;
+    if (s.thumb) $('mImg').src = '/api/media/thumb/' + s.thumb; else { $('mArt').classList.remove('has'); $('mImg').removeAttribute('src'); }
+  }
+}
+$('mImg').onload = () => $('mArt').classList.add('has');
+$('mImg').onerror = () => $('mArt').classList.remove('has');
+async function pollMedia() {
+  if (DEMO) { renderMedia(mDemo); return; }
+  if (!mediaShown() || mBusy) return;
+  mBusy = true;
+  try {
+    const j = await (await fetch('/api/media?novol=1', { cache: 'no-store' })).json();
+    const list = j.sessions || [];
+    renderMedia(list.find(s => s.id === j.sel) || null);
+  } catch (e) {}
+  mBusy = false;
+}
+setInterval(pollMedia, 1000); pollMedia();
+async function mediaCmd(action) {
+  if (!mSel) return;
+  if (DEMO || !window.PDPair) {                 // the site demo: just flip the icon
+    if (action === 'play_pause') { mDemo.status = mDemo.status === 'playing' ? 'paused' : 'playing'; renderMedia(mDemo); }
+    return;
+  }
+  if (action === 'play_pause') { mSel.status = mSel.status === 'playing' ? 'paused' : 'playing'; renderMedia(mSel); }   // answer at once
+  await PDPair.post('/api/media/cmd', { action, id: mSel.id });
+  setTimeout(pollMedia, 150);
+}
+for (const [id, a] of [['mPP', 'play_pause'], ['mPrev', 'prev'], ['mNext', 'next']])
+  $(id).addEventListener('click', ev => { ev.stopPropagation(); mediaCmd(a); });
+$('mInfo').addEventListener('click', ev => { if (DEMO) return; ev.stopPropagation(); location.href = '/panel?lang=' + LANG; });
 if (DEMO) { for (let i = 0; i < HIST_N; i++) { demoSt.t0 -= 1000; const d = demoState(); const g = d.pc.gpu;
   histPush({ cpu: d.pc.cpu.load, gpu: g.load, vram: g.vram_used / g.vram_total * 100, ram: d.pc.ram.percent, gpu_temp: g.temp, down: d.pc.net.down, up: d.pc.net.up }); }
   demoSt.t0 = performance.now(); }
