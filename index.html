@@ -125,6 +125,9 @@
   .themeSw { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:18px; color:#bdb6a6; }
   .themeSw button { padding:8px 14px; border-radius:999px; border:1px solid var(--edge); background:var(--plate); color:#bdb6a6; font:inherit; font-size:15px; cursor:pointer; }
   .themeSw button.on { color:#fff; border-color:#ff2a48; box-shadow:0 0 12px rgba(255,42,72,.45); }
+  .themeSw .cols { display:inline-flex; gap:8px; margin-left:6px; }
+  .themeSw .cols button { width:26px; height:26px; padding:0; border-radius:50%; border:2px solid #000; background:var(--c); box-shadow:0 0 8px var(--c); }
+  .themeSw .cols button.on { outline:2px solid #fff; outline-offset:2px; box-shadow:0 0 12px var(--c); }
   .themeTry { display:inline-block; margin-top:10px; color:#ff6f82; }
   .glyph canvas { width:100%; height:100%; display:block; }
   .glyph svg { width:52px; height:52px; }
@@ -258,7 +261,8 @@
         <div class="pads" id="pads"></div>
       </div>
       <div class="themeSw" id="themeSw"><span data-en="Look:">Вигляд:</span>
-        <button data-t="classic" class="on" data-en="Classic">Класичний</button><button data-t="n-pulse" data-en="Red neon">Червоний неон</button></div>
+        <button data-t="classic" class="on" data-en="Classic">Класичний</button><button data-t="n-pulse" data-en="Neon">Неон</button>
+        <span class="cols" id="themeCols"></span></div>
     </div>
   </section>
 
@@ -291,8 +295,8 @@
         </div>
         <div class="feat">
           <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#ff2a48" stroke-width="2.4" style="filter:drop-shadow(0 0 3px #ff2a48)"><rect x="7" y="10" width="15" height="12" rx="3"/><rect x="26" y="10" width="15" height="12" rx="3"/><rect x="7" y="26" width="34" height="12" rx="3"/></svg></div>
-          <div><h3 data-en="Red neon to match your PC">Червоний неон під твій ПК</h3>
-            <p data-en="If your case glows red, switch the dashboard to red neon: the frames breathe like RGB lighting and every number and curve glows red. One tap in the settings, and you can go back to the classic look any time.">Якщо корпус світиться червоним, увімкни панелі червоний неон: рамки «дихають», як RGB-підсвітка, а цифри й криві світяться червоним. Один дотик у налаштуваннях, і будь-коли можна повернути класичний вигляд.</p>
+          <div><h3 data-en="Neon to match your PC">Неон під підсвітку твого ПК</h3>
+            <p data-en="Switch the dashboard to neon and pick the colour of your case lighting: red, orange, green, cyan, purple and more. The frames breathe like RGB lighting, and every number and curve glows in that colour. One tap in the settings, and you can go back to the classic look any time.">Увімкни панелі неон і вибери колір під підсвітку корпусу: червоний, помаранчевий, зелений, бірюзовий, фіолетовий та інші. Рамки «дихають», як RGB-підсвітка, а цифри й криві світяться цим кольором. Один дотик у налаштуваннях, і будь-коли можна повернути класичний вигляд.</p>
             <a class="themeTry" href="#try" data-en="See it in the demo">Подивитися в демо</a></div>
         </div>
       </div>
@@ -434,11 +438,20 @@ function fit(frame) {   // the page is laid out for a 915x412 phone screen; scal
 }
 fit(heroDash); fit(tryDash);
 // look switch under the demo phone: reloads it with ?theme=
+const NEON_COLS = ['ff2040', 'ff6a00', 'ffc400', '22ff7a', '00e5ff', '2f6bff', 'a24dff', 'ff2bd6', 'dfe6ff'];
+let demoCol = 'ff2040';
 function demoTheme(t) {
-  tryDash.src = dashUrl + (t === 'classic' ? '' : '&theme=' + t);
-  document.querySelectorAll('#themeSw button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  tryDash.src = dashUrl + (t === 'classic' ? '' : '&theme=' + t + '&neon=' + demoCol);
+  document.querySelectorAll('#themeSw button[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('#themeCols button').forEach(b => b.classList.toggle('on', t !== 'classic' && b.dataset.c === demoCol));
 }
-document.querySelectorAll('#themeSw button').forEach(b => b.addEventListener('click', () => demoTheme(b.dataset.t)));
+document.querySelectorAll('#themeSw button[data-t]').forEach(b => b.addEventListener('click', () => demoTheme(b.dataset.t)));
+for (const c of NEON_COLS) {
+  const b = document.createElement('button'); b.dataset.c = c; b.style.setProperty('--c', '#' + c);
+  b.setAttribute('aria-label', '#' + c);
+  b.addEventListener('click', () => { demoCol = c; demoTheme('n-pulse'); });
+  document.getElementById('themeCols').appendChild(b);
+}
 document.querySelector('.themeTry').addEventListener('click', () => demoTheme('n-pulse'));
 const send = (frame, msg) => { try { frame.contentWindow.postMessage(msg, location.origin === 'null' ? '*' : location.origin); } catch (e) {} };
 

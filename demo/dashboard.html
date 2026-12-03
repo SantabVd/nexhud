@@ -188,28 +188,34 @@
   #modes b { display:block; font-size:clamp(15px,3.8vmin,19px); }
   #modes small { color:var(--dim); font-size:13px; }
   /* ---------- themes (gear -> look of the panel); "classic" is the plain look above ---------- */
-  /* red neon: glowing red frames that breathe like RGB lighting; every level is a shade of red */
+  /* neon: glowing frames that breathe like RGB lighting; every level is a shade of the neon colour.
+     The colour is picked in the gear menu; JS sets these variables from it (red below until then). */
   body[data-theme="n-pulse"] {
     --nb:#ff2040; --ng:rgba(255,32,64,.45); --ni:rgba(255,32,64,.16); --nl:#ff6f82; --nv:#fff; --nvg:rgba(255,40,70,.75);
-    --text:#ffe9ec; --dim:#b8737d; --line:#3d0b14; --track:#1c0509; --ok:#e0243f; --warn:#ff4d3a; --bad:#ff1030; }
+    --text:#ffe9ec; --dim:#b8737d; --line:#3d0b14; --track:#1c0509; --ok:#e0243f; --warn:#ff4d3a; --bad:#ff1030;
+    --ndim:#7a0f1f; --ng15:rgba(255,32,64,.15); --ng60:rgba(255,32,64,.6); --ni6:rgba(255,32,64,.06); --ni22:rgba(255,32,64,.22); }
   body[data-theme^="n-"] #app .card { border-color:var(--nb);
     box-shadow:0 0 3px var(--nb), 0 0 16px var(--ng), inset 0 0 14px var(--ni); }
   body[data-theme^="n-"] #app .card .label { color:var(--nl); text-shadow:0 0 6px var(--ng), 0 0 2px #000; }
   body[data-theme^="n-"] #app .card .value, body[data-theme^="n-"] #app .dname, body[data-theme^="n-"] #app .tv {
     color:var(--nv); text-shadow:0 0 6px var(--nvg), 0 0 18px var(--nvg), 0 0 2px #000; }
-  body[data-theme^="n-"] #app .dfree { text-shadow:0 0 8px rgba(255,20,50,.8), 0 0 2px #000; }
+  body[data-theme^="n-"] #app .dfree { text-shadow:0 0 8px var(--nvg), 0 0 2px #000; }
   body[data-theme^="n-"] .bar > i { box-shadow:0 0 8px var(--ng), 0 0 2px var(--nb); }
   body[data-theme^="n-"] .tcell { border-color:var(--line); }
   body[data-theme^="n-"] #pc .card.cc { --nb:var(--cc); --nl:var(--cc);
     --ng:color-mix(in srgb, var(--cc) 45%, transparent); --ni:color-mix(in srgb, var(--cc) 16%, transparent); }
   body[data-theme="n-pulse"] #app .card { animation:neonBreath 4.5s ease-in-out infinite; }
   @keyframes neonBreath {
-    0%,100% { border-color:#7a0f1f; box-shadow:0 0 2px #7a0f1f, 0 0 6px rgba(255,32,64,.15), inset 0 0 6px rgba(255,32,64,.06); }
-    50% { border-color:#ff2a48; box-shadow:0 0 4px #ff2a48, 0 0 22px rgba(255,32,64,.6), inset 0 0 18px rgba(255,32,64,.22); } }
+    0%,100% { border-color:var(--ndim); box-shadow:0 0 2px var(--ndim), 0 0 6px var(--ng15), inset 0 0 6px var(--ni6); }
+    50% { border-color:var(--nb); box-shadow:0 0 4px var(--nb), 0 0 22px var(--ng60), inset 0 0 18px var(--ni22); } }
   @media (prefers-reduced-motion: reduce) { body[data-theme="n-pulse"] #app .card { animation:none; } }
   #modes .themes { display:flex; flex-wrap:wrap; gap:8px; padding:4px 0 12px; }
   #modes .themes button { padding:8px 13px; border-radius:999px; border:1px solid #30363d; background:#161b22; color:var(--dim); font-size:14px; cursor:pointer; }
-  #modes .themes button.on { border-color:#ff2040; color:#fff; background:#2a0d14; box-shadow:0 0 10px rgba(255,32,64,.45); }
+  #modes .neonCols { display:flex; flex-wrap:wrap; gap:10px; padding:0 0 12px; }
+  #modes .neonCols button { width:34px; height:34px; border-radius:50%; border:2px solid #000; cursor:pointer; padding:0;
+    background:var(--c); box-shadow:0 0 8px var(--c); outline:2px solid transparent; outline-offset:2px; }
+  #modes .neonCols button.on { outline-color:#fff; }
+  #modes .themes button.on { border-color:var(--nb, #ff2040); color:#fff; background:#161b22; box-shadow:0 0 10px var(--ng, rgba(255,32,64,.45)); }
   #modes .skins { display:flex; gap:8px; flex-wrap:wrap; padding:0 2px 10px 34px; }
   #modes .skins button { padding:7px 12px; border-radius:999px; border:1px solid #30363d; background:#161b22; color:var(--dim); font-size:14px; cursor:pointer; }
   #modes .skins button.on { border-color:#a371f7; color:var(--text); background:#2a2140; }
@@ -364,6 +370,7 @@
   <div class="hint" data-en="Untick what you don't need. Saved on the PC, so the app and the browser agree.">Зніми галочки з того, що не потрібно. Зберігається на ПК, тож застосунок і браузер працюють однаково.</div>
   <b class="thTitle" data-en="Panel look">Вигляд панелі</b>
   <div class="themes" id="themesList"></div>
+  <div class="neonCols" id="neonCols"></div>
   <div id="modesList"></div>
   <button class="done alt" id="cardsOpen" data-en="Customize cards…">Налаштувати плашки…</button>
   <button class="done alt" id="panelOpen" data-en="Control panel (music, DaVinci, Premiere)…">Панель керування (музика, DaVinci, Premiere)…</button>
@@ -641,29 +648,64 @@ const MODES = [
 let features = { pc: true, dota: true, wot: true, cs2: true, face: true };
 let faceSkin = 'orb', faceSkinSent = 0;
 // ---------- panel look (theme): stored on the PC; ?theme= previews one without saving ----------
-const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Червоний неон', 'Red neon')]];
+const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Неон', 'Neon')]];
+const NEON_COLS = ['#ff2040', '#ff6a00', '#ffc400', '#22ff7a', '#00e5ff', '#2f6bff', '#a24dff', '#ff2bd6', '#dfe6ff'];
 const themeParam = new URLSearchParams(location.search).get('theme');
-let themeSent = 0;
+const neonParam = (q => q && /^[0-9a-f]{6}$/i.test(q) ? '#' + q.toLowerCase() : null)(new URLSearchParams(location.search).get('neon'));
+let themeSent = 0, neonCol = '#ff2040', neonSpark = null, neonVars = {};
+// the neon variables live on <body> only while the neon look is on, so the classic look keeps its own colours
+function paintNeon() {
+  const on = (document.body.dataset.theme || '').startsWith('n-');
+  for (const k in neonVars) { if (on) document.body.style.setProperty(k, neonVars[k]); else document.body.style.removeProperty(k); }
+}
+// every neon shade is computed here (no color-mix in CSS, so older phone browsers get it too)
+function setNeon(hex) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
+  neonCol = hex.toLowerCase();
+  const c = [1, 3, 5].map(i => parseInt(neonCol.slice(i, i + 2), 16));
+  const mix = (t, w) => '#' + c.map((v, i) => Math.round(v + ((Array.isArray(w) ? w[i] : w) - v) * t).toString(16).padStart(2, '0')).join('');
+  const a = x => 'rgba(' + c.join(',') + ',' + x + ')';
+  const v = { '--nb': neonCol, '--ng': a(.45), '--ni': a(.16), '--nl': mix(.4, 255), '--nvg': a(.75),
+    '--text': mix(.9, 255), '--dim': mix(.5, 138), '--line': mix(.78, 0), '--track': mix(.9, 0),
+    '--ok': mix(.15, 0), '--warn': mix(.25, 255), '--bad': neonCol,
+    '--ndim': mix(.55, 0), '--ng15': a(.15), '--ng60': a(.6), '--ni6': a(.06), '--ni22': a(.22) };
+  neonVars = v; paintNeon();
+  neonSpark = { cpu: neonCol, gpu: mix(.3, 255), vram: mix(.55, 255), ram: mix(.2, 0), gpu_temp: mix(.15, 255), down: neonCol, up: mix(.55, 255) };
+  document.querySelectorAll('#modes .neonCols button').forEach(b => b.classList.toggle('on', b.dataset.c === neonCol));
+  requestAnimationFrame(drawSparks);
+}
+function applyNeon(hex) { if (!neonParam && hex && Date.now() - themeSent > 4000 && hex !== neonCol) setNeon(hex); }
 function setTheme(k) {
   if (!THEMES.some(t => t[0] === k)) k = 'classic';
   if (document.body.dataset.theme === k) return;
   document.body.dataset.theme = k;
+  paintNeon();
   document.querySelectorAll('#themesList button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   requestAnimationFrame(drawSparks);
 }
 function applyTheme(k) { if (!themeParam && k && Date.now() - themeSent > 4000) setTheme(k); }
+function saveTheme(body) {
+  themeSent = Date.now();
+  if (!DEMO && !themeParam && !neonParam) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+}
 function renderThemes() {
   const box = $('themesList'); box.innerHTML = '';
   for (const [k, name] of THEMES) {
     const b = document.createElement('button'); b.dataset.k = k; b.textContent = name;
     b.classList.toggle('on', k === (document.body.dataset.theme || 'classic'));
-    b.onclick = ev => {
-      ev.stopPropagation(); themeSent = Date.now(); setTheme(k);
-      if (!DEMO && !themeParam) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: k }) }).catch(() => {});
-    };
+    b.onclick = ev => { ev.stopPropagation(); setTheme(k); saveTheme({ theme: k }); };
     box.appendChild(b);
   }
+  // neon colour: picking one also switches the panel to neon
+  const cols = $('neonCols'); cols.innerHTML = '';
+  for (const col of NEON_COLS) {
+    const b = document.createElement('button'); b.dataset.c = col; b.style.setProperty('--c', col);
+    b.title = col; b.classList.toggle('on', col === neonCol);
+    b.onclick = ev => { ev.stopPropagation(); setNeon(col); setTheme('n-pulse'); saveTheme({ theme: 'n-pulse', neon: col }); };
+    cols.appendChild(b);
+  }
 }
+if (neonParam) setNeon(neonParam);
 if (themeParam) setTheme(themeParam);
 const FACE_SKINS = [['orb', T('Кулька', 'Orb')], ['cloud', T('Хмаринка', 'Cloud')]];
 function applyFaceSkin(k) {
@@ -812,8 +854,8 @@ $('cardsEd').addEventListener('click', ev => { ev.stopPropagation(); if (ev.targ
 const HIST_N = 180, hist = { cpu: [], gpu: [], vram: [], ram: [], gpu_temp: [], down: [], up: [] };
 const SPARK_COL = { cpu: '#58a6ff', gpu: '#3fb950', vram: '#a371f7', ram: '#d29922', gpu_temp: '#ff7b54', down: '#58a6ff', up: '#a371f7' };
 const NEON_RED = { cpu: '#ff2a4a', gpu: '#ff5c7a', vram: '#ff8fa3', ram: '#ff3b30', gpu_temp: '#ff7b54', down: '#ff2a4a', up: '#ff8fa3' };
-const THEME_SPARK = { 'n-pulse': NEON_RED };
-const sparkCol = k => (THEME_SPARK[document.body.dataset.theme] || SPARK_COL)[k];
+const isNeon = () => (document.body.dataset.theme || '').startsWith('n-');
+const sparkCol = k => (isNeon() ? neonSpark || NEON_RED : SPARK_COL)[k];
 let histLast = 0;
 function histPush(row) {             // row: {cpu, gpu, ...}
   for (const k in hist) { hist[k].push(row[k] == null ? null : +row[k]); if (hist[k].length > HIST_N) hist[k].shift(); }
@@ -837,8 +879,7 @@ function drawLine(g, W, H, arr, lo, hi, col, fill) {
     lastX = px;
   }
   if (!started) return;
-  const neon = THEME_SPARK[document.body.dataset.theme];
-  if (neon) { g.shadowColor = col; g.shadowBlur = 8 * (window.devicePixelRatio || 1); }
+  if (isNeon()) { g.shadowColor = col; g.shadowBlur = 8 * (window.devicePixelRatio || 1); }
   g.strokeStyle = col; g.lineWidth = 1.6 * (window.devicePixelRatio || 1); g.lineJoin = 'round'; g.stroke();
   g.shadowBlur = 0;
   if (fill) {
@@ -1025,7 +1066,7 @@ async function tick() {
   try {
     const s = DEMO ? demoState() : await (await fetch('/api/state', { cache: 'no-store' })).json();
     const pc = s.pc;
-    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme);
+    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme); applyNeon(s.neon);
     handleFx(s); handleWotCard(s); handleBomb(s);
     $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + (LANG === 'en' ? 'EN' : 'УКР') + '  ·  © 2026 bVd';
 
