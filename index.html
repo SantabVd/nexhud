@@ -122,6 +122,10 @@
   .feat h3 { font:600 21px/1.25 var(--display); margin:4px 0 8px; }
   .feat p { margin:0; color:#bdb6a6; }
   .glyph { width:96px; height:96px; border-radius:20px; background:var(--plate); border:1px solid var(--edge); display:grid; place-items:center; overflow:hidden; }
+  .themeSw { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:18px; color:#bdb6a6; }
+  .themeSw button { padding:8px 14px; border-radius:999px; border:1px solid var(--edge); background:var(--plate); color:#bdb6a6; font:inherit; font-size:15px; cursor:pointer; }
+  .themeSw button.on { color:#fff; border-color:#ff2a48; box-shadow:0 0 12px rgba(255,42,72,.45); }
+  .themeTry { display:inline-block; margin-top:10px; color:#ff6f82; }
   .glyph canvas { width:100%; height:100%; display:block; }
   .glyph svg { width:52px; height:52px; }
   .games { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
@@ -253,6 +257,8 @@
         <div class="phone-big"><div class="device"><div class="glass"><iframe id="tryDash" title="NexHUD demo" loading="lazy" tabindex="-1"></iframe><div class="glare"></div></div></div></div>
         <div class="pads" id="pads"></div>
       </div>
+      <div class="themeSw" id="themeSw"><span data-en="Look:">Вигляд:</span>
+        <button data-t="classic" class="on" data-en="Classic">Класичний</button><button data-t="n-pulse" data-en="Red neon">Червоний неон</button></div>
     </div>
   </section>
 
@@ -282,6 +288,12 @@
           <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#e2b866" stroke-width="2.4"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="m11.5 15 2.5 2.5 5-5"/><rect x="9" y="27" width="12" height="12" rx="2"/><path d="M27 15h12M27 33h12"/></svg></div>
           <div><h3 data-en="Only what you want">Тільки те, що тобі треба</h3>
             <p data-en="Tick the modes you use: just the PC stats, only tank effects, or everything at once. Stats for CS2 and World of Tanks matches, and games with bots can stay out of them.">Галочками вибираєш режими: лише стан ПК, лише ефекти з танків або все разом. Є статистика матчів CS2 і World of Tanks, а ігри з ботами можна не рахувати.</p></div>
+        </div>
+        <div class="feat">
+          <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#ff2a48" stroke-width="2.4" style="filter:drop-shadow(0 0 3px #ff2a48)"><rect x="7" y="10" width="15" height="12" rx="3"/><rect x="26" y="10" width="15" height="12" rx="3"/><rect x="7" y="26" width="34" height="12" rx="3"/></svg></div>
+          <div><h3 data-en="Red neon to match your PC">Червоний неон під твій ПК</h3>
+            <p data-en="If your case glows red, switch the dashboard to red neon: the frames breathe like RGB lighting and every number and curve glows red. One tap in the settings, and you can go back to the classic look any time.">Якщо корпус світиться червоним, увімкни панелі червоний неон: рамки «дихають», як RGB-підсвітка, а цифри й криві світяться червоним. Один дотик у налаштуваннях, і будь-коли можна повернути класичний вигляд.</p>
+            <a class="themeTry" href="#try" data-en="See it in the demo">Подивитися в демо</a></div>
         </div>
       </div>
     </div>
@@ -421,6 +433,13 @@ function fit(frame) {   // the page is laid out for a 915x412 phone screen; scal
   new ResizeObserver(() => { frame.style.transform = 'scale(' + glass.clientWidth / 915 + ')'; }).observe(glass);
 }
 fit(heroDash); fit(tryDash);
+// look switch under the demo phone: reloads it with ?theme=
+function demoTheme(t) {
+  tryDash.src = dashUrl + (t === 'classic' ? '' : '&theme=' + t);
+  document.querySelectorAll('#themeSw button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+}
+document.querySelectorAll('#themeSw button').forEach(b => b.addEventListener('click', () => demoTheme(b.dataset.t)));
+document.querySelector('.themeTry').addEventListener('click', () => demoTheme('n-pulse'));
 const send = (frame, msg) => { try { frame.contentWindow.postMessage(msg, location.origin === 'null' ? '*' : location.origin); } catch (e) {} };
 
 // ---------- the effect buttons ----------

@@ -187,6 +187,32 @@
   #modes input { width:22px; height:22px; margin:2px 0 0; accent-color:#58a6ff; flex:none; }
   #modes b { display:block; font-size:clamp(15px,3.8vmin,19px); }
   #modes small { color:var(--dim); font-size:13px; }
+  /* ---------- themes (gear -> look of the panel); "classic" is the plain look above ---------- */
+  /* red neon: glowing red frames that breathe like RGB lighting; every level is a shade of red */
+  body[data-theme="n-pulse"] {
+    --nb:#ff2040; --ng:rgba(255,32,64,.45); --ni:rgba(255,32,64,.16); --nl:#ff6f82; --nv:#fff; --nvg:rgba(255,40,70,.75);
+    --text:#ffe9ec; --dim:#b8737d; --line:#3d0b14; --track:#1c0509; --ok:#e0243f; --warn:#ff4d3a; --bad:#ff1030; }
+  body[data-theme^="n-"] #app .card { border-color:var(--nb);
+    box-shadow:0 0 3px var(--nb), 0 0 16px var(--ng), inset 0 0 14px var(--ni); }
+  body[data-theme^="n-"] #app .card .label { color:var(--nl); text-shadow:0 0 6px var(--ng), 0 0 2px #000; }
+  body[data-theme^="n-"] #app .card .value, body[data-theme^="n-"] #app .dname, body[data-theme^="n-"] #app .tv {
+    color:var(--nv); text-shadow:0 0 6px var(--nvg), 0 0 18px var(--nvg), 0 0 2px #000; }
+  body[data-theme^="n-"] #app .dfree { text-shadow:0 0 8px rgba(255,20,50,.8), 0 0 2px #000; }
+  body[data-theme^="n-"] .bar > i { box-shadow:0 0 8px var(--ng), 0 0 2px var(--nb); }
+  body[data-theme^="n-"] .tcell { border-color:var(--line); }
+  body[data-theme^="n-"] #pc .card.cc { --nb:var(--cc); --nl:var(--cc);
+    --ng:color-mix(in srgb, var(--cc) 45%, transparent); --ni:color-mix(in srgb, var(--cc) 16%, transparent); }
+  body[data-theme="n-pulse"] #app .card { animation:neonBreath 4.5s ease-in-out infinite; }
+  @keyframes neonBreath {
+    0%,100% { border-color:#7a0f1f; box-shadow:0 0 2px #7a0f1f, 0 0 6px rgba(255,32,64,.15), inset 0 0 6px rgba(255,32,64,.06); }
+    50% { border-color:#ff2a48; box-shadow:0 0 4px #ff2a48, 0 0 22px rgba(255,32,64,.6), inset 0 0 18px rgba(255,32,64,.22); } }
+  @media (prefers-reduced-motion: reduce) { body[data-theme="n-pulse"] #app .card { animation:none; } }
+  #modes .themes { display:flex; flex-wrap:wrap; gap:8px; padding:4px 0 12px; }
+  #modes .themes button { padding:8px 13px; border-radius:999px; border:1px solid #30363d; background:#161b22; color:var(--dim); font-size:14px; cursor:pointer; }
+  #modes .themes button.on { border-color:#ff2040; color:#fff; background:#2a0d14; box-shadow:0 0 10px rgba(255,32,64,.45); }
+  #modes .skins { display:flex; gap:8px; flex-wrap:wrap; padding:0 2px 10px 34px; }
+  #modes .skins button { padding:7px 12px; border-radius:999px; border:1px solid #30363d; background:#161b22; color:var(--dim); font-size:14px; cursor:pointer; }
+  #modes .skins button.on { border-color:#a371f7; color:var(--text); background:#2a2140; }
   #modes .done { margin-top:12px; width:100%; padding:10px; border-radius:10px; border:1px solid #30363d; background:#161b22; color:var(--text); font-size:16px; cursor:pointer; }
   /* music card: cover, title, three buttons; tapping the text opens the full panel */
   #pc .disks:not(.sz4) .disk .sub { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -336,6 +362,8 @@
 <div id="modes"><div class="box">
   <h3 data-en="What to show">Що показувати</h3>
   <div class="hint" data-en="Untick what you don't need. Saved on the PC, so the app and the browser agree.">Зніми галочки з того, що не потрібно. Зберігається на ПК, тож застосунок і браузер працюють однаково.</div>
+  <b class="thTitle" data-en="Panel look">Вигляд панелі</b>
+  <div class="themes" id="themesList"></div>
   <div id="modesList"></div>
   <button class="done alt" id="cardsOpen" data-en="Customize cards…">Налаштувати плашки…</button>
   <button class="done alt" id="panelOpen" data-en="Control panel (music, DaVinci, Premiere)…">Панель керування (музика, DaVinci, Premiere)…</button>
@@ -611,6 +639,38 @@ const MODES = [
   ['face', T('Личко Claude', 'Claude face'), T('Анімоване личко, коли Claude працює', 'The animated face while Claude works')],
 ];
 let features = { pc: true, dota: true, wot: true, cs2: true, face: true };
+let faceSkin = 'orb', faceSkinSent = 0;
+// ---------- panel look (theme): stored on the PC; ?theme= previews one without saving ----------
+const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Червоний неон', 'Red neon')]];
+const themeParam = new URLSearchParams(location.search).get('theme');
+let themeSent = 0;
+function setTheme(k) {
+  if (!THEMES.some(t => t[0] === k)) k = 'classic';
+  if (document.body.dataset.theme === k) return;
+  document.body.dataset.theme = k;
+  document.querySelectorAll('#themesList button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  requestAnimationFrame(drawSparks);
+}
+function applyTheme(k) { if (!themeParam && k && Date.now() - themeSent > 4000) setTheme(k); }
+function renderThemes() {
+  const box = $('themesList'); box.innerHTML = '';
+  for (const [k, name] of THEMES) {
+    const b = document.createElement('button'); b.dataset.k = k; b.textContent = name;
+    b.classList.toggle('on', k === (document.body.dataset.theme || 'classic'));
+    b.onclick = ev => {
+      ev.stopPropagation(); themeSent = Date.now(); setTheme(k);
+      if (!DEMO && !themeParam) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: k }) }).catch(() => {});
+    };
+    box.appendChild(b);
+  }
+}
+if (themeParam) setTheme(themeParam);
+const FACE_SKINS = [['orb', T('Кулька', 'Orb')], ['cloud', T('Хмаринка', 'Cloud')]];
+function applyFaceSkin(k) {
+  if (!k || Date.now() - faceSkinSent < 4000) return;
+  faceSkin = k;
+  document.querySelectorAll('#modes .skins button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+}
 function applyFeatures(f) {
   if (!f) return;
   const changed = JSON.stringify(f) !== JSON.stringify(features);
@@ -638,6 +698,7 @@ function tickIdleClock() {
 }
 setInterval(tickIdleClock, 5000);
 function openModes() {
+  renderThemes();
   const box = $('modesList'); box.innerHTML = '';
   for (const [k, name, desc] of MODES) {
     const l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div');
@@ -650,6 +711,20 @@ function openModes() {
     };
     d.innerHTML = '<b></b><small></small>'; d.children[0].textContent = name; d.children[1].textContent = desc;
     l.appendChild(cb); l.appendChild(d); box.appendChild(l);
+    if (k === 'face') {   // how the face looks (the face page picks it up from the PC)
+      const row = document.createElement('div'); row.className = 'skins';
+      for (const [sk, sname] of FACE_SKINS) {
+        const b = document.createElement('button'); b.dataset.k = sk; b.textContent = sname;
+        b.classList.toggle('on', sk === faceSkin);
+        b.onclick = ev => {
+          ev.stopPropagation(); faceSkin = sk; faceSkinSent = Date.now();
+          row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+          if (!DEMO) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ face_skin: sk }) }).catch(() => {});
+        };
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    }
   }
   $('modes').classList.add('on');
 }
@@ -736,6 +811,9 @@ $('cardsEd').addEventListener('click', ev => { ev.stopPropagation(); if (ev.targ
 // ---------- history curves (3 minutes, one point a second; the PC keeps the history) ----------
 const HIST_N = 180, hist = { cpu: [], gpu: [], vram: [], ram: [], gpu_temp: [], down: [], up: [] };
 const SPARK_COL = { cpu: '#58a6ff', gpu: '#3fb950', vram: '#a371f7', ram: '#d29922', gpu_temp: '#ff7b54', down: '#58a6ff', up: '#a371f7' };
+const NEON_RED = { cpu: '#ff2a4a', gpu: '#ff5c7a', vram: '#ff8fa3', ram: '#ff3b30', gpu_temp: '#ff7b54', down: '#ff2a4a', up: '#ff8fa3' };
+const THEME_SPARK = { 'n-pulse': NEON_RED };
+const sparkCol = k => (THEME_SPARK[document.body.dataset.theme] || SPARK_COL)[k];
 let histLast = 0;
 function histPush(row) {             // row: {cpu, gpu, ...}
   for (const k in hist) { hist[k].push(row[k] == null ? null : +row[k]); if (hist[k].length > HIST_N) hist[k].shift(); }
@@ -759,7 +837,10 @@ function drawLine(g, W, H, arr, lo, hi, col, fill) {
     lastX = px;
   }
   if (!started) return;
+  const neon = THEME_SPARK[document.body.dataset.theme];
+  if (neon) { g.shadowColor = col; g.shadowBlur = 8 * (window.devicePixelRatio || 1); }
   g.strokeStyle = col; g.lineWidth = 1.6 * (window.devicePixelRatio || 1); g.lineJoin = 'round'; g.stroke();
+  g.shadowBlur = 0;
   if (fill) {
     g.lineTo(lastX, H); g.lineTo(firstX, H); g.closePath();
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, col + '40'); gr.addColorStop(1, col + '05');
@@ -777,13 +858,13 @@ function drawSparks() {
     if (k === 'net') {
       const vals = hist.down.concat(hist.up).filter(v => v != null);
       const hi = Math.max(50, ...vals) * 1.15;   // KB/s, scales to the busiest moment on screen
-      drawLine(g, W, H, hist.up, 0, hi, SPARK_COL.up, false);
-      drawLine(g, W, H, hist.down, 0, hi, cc || SPARK_COL.down, true);
+      drawLine(g, W, H, hist.up, 0, hi, sparkCol('up'), false);
+      drawLine(g, W, H, hist.down, 0, hi, cc || sparkCol('down'), true);
     } else if (k === 'gpu_temp') {
       const vals = hist.gpu_temp.filter(v => v != null);
-      drawLine(g, W, H, hist.gpu_temp, Math.min(30, ...vals), Math.max(90, ...vals), cc || SPARK_COL.gpu_temp, true);
+      drawLine(g, W, H, hist.gpu_temp, Math.min(30, ...vals), Math.max(90, ...vals), cc || sparkCol('gpu_temp'), true);
     } else {
-      drawLine(g, W, H, hist[k], 0, 100, cc || SPARK_COL[k], true);
+      drawLine(g, W, H, hist[k], 0, 100, cc || sparkCol(k), true);
     }
   }
 }
@@ -944,7 +1025,7 @@ async function tick() {
   try {
     const s = DEMO ? demoState() : await (await fetch('/api/state', { cache: 'no-store' })).json();
     const pc = s.pc;
-    applyFeatures(s.features); applyLayout(s.layout);
+    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme);
     handleFx(s); handleWotCard(s); handleBomb(s);
     $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + (LANG === 'en' ? 'EN' : 'УКР') + '  ·  © 2026 bVd';
 
