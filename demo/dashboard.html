@@ -110,13 +110,25 @@
   /* CS2 bomb countdown: stays on screen until the bomb is defused or explodes */
   #bombGlow { position:fixed; inset:0; z-index:48; pointer-events:none; display:none;
     box-shadow: inset 0 0 calc(18vmin) rgba(255,30,30,.55); opacity:0; }
-  #bomb { position:fixed; left:50%; top:3vmin; transform:translateX(-50%); z-index:49; pointer-events:none; display:none;
-    min-width:44vmin; padding:2vmin 4vmin 2.4vmin; border-radius:2vmin; text-align:center;
-    background:#0c0202; border:2px solid #ff3b30; box-shadow:0 0 4vmin rgba(255,40,40,.45); }
+  /* from the plant: a compact timer at the top; the last 15 s: big in the middle of the screen */
+  #bomb { position:fixed; left:50%; top:2vmin; transform:translate(-50%, 0); z-index:49; pointer-events:none; display:none;
+    min-width:30vmin; padding:1.2vmin 3vmin 1.4vmin; border-radius:2vmin; text-align:center;
+    background:rgba(12,2,2,.92); border:2px solid #ff3b30; box-shadow:0 0 4vmin rgba(255,40,40,.45);
+    transition: top .55s cubic-bezier(.2,1.2,.4,1), min-width .55s, padding .55s, border-width .3s; }
+  #bomb .bt { transition: font-size .55s cubic-bezier(.2,1.2,.4,1); }
+  #bomb.big { top:50%; min-width:72vmin; padding:3vmin 5vmin 3.4vmin; border-width:4px; }
+  #bomb.big .bt { font-size:34vmin; }
+  #bomb.big .bh { font-size:5vmin; }
+  #bomb.big .bar { height:2vmin; }
+  #bomb:not(.big) .bn { font-size:2.6vmin; white-space:nowrap; margin-top:.6vmin; }
+  #bomb:not(.big) .bn:empty { display:none; }
+  #bomb.big .bn { font-size:5.4vmin; color:#fff; text-shadow:0 0 2vmin #ff2a2a; }
+  #bomb.big .led { width:4vmin; height:4vmin; box-shadow:0 0 4vmin #ff2a2a; }
+  #bombDim { position:fixed; inset:0; z-index:47; pointer-events:none; display:none; background:rgba(10,0,0,.6); opacity:0; transition: opacity .5s; }
   #bomb .bh { display:flex; align-items:center; justify-content:center; gap:1.6vmin; color:#ffb3ad;
     font:800 3.6vmin/1 "Segoe UI", system-ui, Roboto, sans-serif; letter-spacing:.2em; }
   #bomb .led { width:2.4vmin; height:2.4vmin; border-radius:50%; background:#ff2a2a; box-shadow:0 0 2vmin #ff2a2a; }
-  #bomb .bt { font:900 17vmin/1.05 "Consolas", "Roboto Mono", ui-monospace, monospace; color:#ff3b30;
+  #bomb .bt { font:900 10vmin/1.05 "Consolas", "Roboto Mono", ui-monospace, monospace; color:#ff3b30;
     text-shadow:0 0 3vmin rgba(255,40,40,.8); font-variant-numeric:tabular-nums; }
   #bomb .bt small { font-size:.45em; }
   #bomb .bar { height:1.2vmin; border-radius:1vmin; background:#3a0b0b; overflow:hidden; margin-top:.8vmin; }
@@ -389,10 +401,11 @@
 <div id="fx"><div id="fxFlash"></div><canvas id="fxCanvas"></canvas>
   <div id="fxText"><div id="fxTitle"></div><div id="fxSub"></div></div></div>
 <canvas id="wfx"></canvas>
-<div id="bombGlow"></div>
+<div id="bombDim"></div><div id="bombGlow"></div>
 <div id="bomb"><div class="bh"><span class="led"></span><span data-en="BOMB">БОМБА</span></div><div class="bt">40<small>.0</small></div><div class="bar"><i></i></div><div class="bn"></div></div>
 
 <script src="/static/pair-ui.js"></script>
+<script src="/static/perm-ui.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 // ---------- language: ?lang=uk|en|auto (saved), else the phone/browser language ----------
@@ -606,7 +619,7 @@ $('weather').addEventListener('click', e => {
 
 
 // ---------- CS2 bomb countdown (from /api/state bomb_left; counts down locally between updates) ----------
-let bombEnd = null, bombBeepAt = 0, bombRaf = 0, bombKit = false;
+let bombEnd = null, bombBeepAt = 0, bombRaf = 0, bombKit = false, bombBigAt = null;
 function handleBomb(s) {
   const left = s.bomb_left; bombKit = !!s.bomb_kit;
   if (left == null) { bombEnd = null; return; }
@@ -615,10 +628,12 @@ function handleBomb(s) {
   if (!bombRaf) bombRaf = requestAnimationFrame(bombFrame);
 }
 function bombFrame() {
-  const box = $('bomb'), glow = $('bombGlow');
-  if (bombEnd === null) { box.style.display = 'none'; glow.style.display = 'none'; bombRaf = 0; return; }
-  const now = performance.now() / 1000, left = Math.max(0, bombEnd - now);
-  box.style.display = 'block'; glow.style.display = 'block';
+  const box = $('bomb'), glow = $('bombGlow'), dim = $('bombDim');
+  if (bombEnd === null) { box.style.display = 'none'; glow.style.display = 'none'; dim.style.display = 'none'; box.classList.remove('big'); bombRaf = 0; return; }
+  const now = performance.now() / 1000, left = Math.max(0, bombEnd - now), big = left < 15;
+  box.style.display = 'block'; glow.style.display = 'block'; dim.style.display = 'block';
+  if (big && bombBigAt === null) bombBigAt = now; else if (!big) bombBigAt = null;
+  box.classList.toggle('big', big); dim.style.opacity = big ? 1 : 0;
   const sec = Math.floor(left), tenth = Math.floor((left - sec) * 10);
   box.querySelector('.bt').innerHTML = (left >= 10 ? sec : '0' + sec) + '<small>.' + tenth + '</small>';
   box.querySelector('.bar i').style.transform = 'scaleX(' + Math.min(1, left / 40) + ')';
@@ -631,7 +646,11 @@ function bombFrame() {
   if (left > 0 && now >= bombBeepAt) bombBeepAt = now + gap;
   const k = Math.max(0, 1 - (now - (bombBeepAt - gap)) / Math.min(0.3, gap));
   box.querySelector('.led').style.opacity = 0.25 + 0.75 * k;
-  glow.style.opacity = (left < 10 ? 0.5 : 0.25) * k;
+  glow.style.opacity = (left < 5 ? 1 : big ? 0.75 : 0.25) * k;
+  // last 15 s: the timer throbs with every beep (harder near the end) and shakes in the last 5 s
+  const amp = left <= 0 ? 0 : left < 5 ? 0.1 : left < 10 ? 0.07 : 0.045, jx = left > 0 && left < 5 ? (Math.random() - .5) * 1.2 : 0, jy = left > 0 && left < 5 ? (Math.random() - .5) * 1.2 : 0;
+  const mv = big ? 1 - Math.pow(1 - Math.min(1, (now - bombBigAt) / 0.55), 3) : 0;   // moves down with `top`, so it never leaves the screen
+  box.style.transform = big ? `translate(calc(-50% + ${jx}vmin), calc(${-50 * mv}% + ${jy}vmin)) scale(${1 + amp * k})` : '';
   if (left <= 0 && now - bombEnd > 1.5) bombEnd = null;                      // the server will say "exploded" anyway
   bombRaf = requestAnimationFrame(bombFrame);
 }
@@ -727,7 +746,7 @@ function renderIdle() {
   idle.dataset.kind = want; idle.innerHTML = '';
   if (want === 'face') {
     const fr = document.createElement('iframe');
-    fr.src = '/face?kiosk&raw=1&lang=' + LANG; idle.appendChild(fr);
+    fr.src = '/face?kiosk&raw=1&noperm&lang=' + LANG; idle.appendChild(fr);
   } else {
     const c = document.createElement('div'); c.id = 'idleClock'; idle.appendChild(c); tickIdleClock();
   }
@@ -1066,7 +1085,7 @@ async function tick() {
   try {
     const s = DEMO ? demoState() : await (await fetch('/api/state', { cache: 'no-store' })).json();
     const pc = s.pc;
-    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme); applyNeon(s.neon);
+    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme); if (window.PDPerm) PDPerm.update(s.perm || null); applyNeon(s.neon);
     handleFx(s); handleWotCard(s); handleBomb(s);
     $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + (LANG === 'en' ? 'EN' : 'УКР') + '  ·  © 2026 bVd';
 
@@ -1173,6 +1192,7 @@ function playNextFx() {
   if (e.kind && (e.kind.startsWith('w_') || e.kind.startsWith('c_'))) {
     // shot reactions are short; if several are waiting, skip the older ones (kills and results always play)
     if (WOT_SMALL.has(e.kind) && !e.demo && fxQueue.length >= 2) { fxBusy = false; return playNextFx(); }
+    if (e.kind === 'c_hs' || (e.kind === 'c_multi' && (e.level || 0) >= 5)) return playSkullShot(e, () => { fxBusy = false; playNextFx(); });
     if (SKULL_KINDS.has(e.kind)) return playSkull(e, () => { fxBusy = false; playNextFx(); });
     return playWot(e, () => { fxBusy = false; playNextFx(); });
   }
@@ -2230,6 +2250,296 @@ function playSkull(e, done) {
     draw(t, dt);
     if (t < dur && !e.cut) requestAnimationFrame(step);
     else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); c.style.display = 'none'; done(); }
+  })(prev);
+}
+
+// ---------- HEADSHOT / ACE: a bullet flies into the skull and it shatters (particles like the WoT reactions) ----------
+// HEADSHOT: one skull, a laser dot finds the forehead, the bullet goes through, the skull bursts into pieces.
+// ACE: five skulls are shot one after another, the pieces are pulled together into a big golden skull,
+// which slams in with shock waves, lightning, turning rays and falling gold.
+function playSkullShot(e, done) {
+  const ace = e.kind === 'c_multi';
+  const c = $('wfx'), DPR = Math.min(window.devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
+  c.width = W * DPR; c.height = H * DPR; c.style.display = 'block';
+  const g = c.getContext('2d'), u = Math.min(W, H) / 360, D = Math.hypot(W, H);
+  const TIER = ace ? SKULL_TIERS[5] : SKULL_TIERS.hs;
+  TIER.spr = TIER.spr || makeSkull(TIER);
+  const dur = ace ? 3.9 : 2.5;
+  const cx = W / 2, cy = H * (ace ? 0.4 : 0.38);
+  const title = ((LANG === 'en' && e.title_en) || e.title || '').toUpperCase(), sub = ((LANG === 'en' ? e.sub_en : e.sub) || '').toUpperCase();
+  const P = [], groups = [], skulls = [], shots = [], flashes = [], rings = [], ev = [];
+  const at = (t, fn) => ev.push({ t, fn, done: false });
+  let shake = { t: -1, amp: 0, len: 0 }, pull = null, big = null, bolts = [], boltT = -1;
+
+  const spark = (x, y, ang, spread, n, v0, v1, cols, o = {}) => {
+    for (let i = 0; i < n; i++) {
+      const a = ang + wr(-spread, spread), v = wr(v0, v1) * u;
+      P.push({ k: 's', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c: wpick(cols), life: wr(.35, o.life || .8), age: 0,
+               grav: (o.grav ?? 500) * u, w: wr(1, o.w || 2.6) * u, drag: o.drag ?? 1.6 });
+    }
+  };
+  const bone = (x, y, ang, spread, n, v0, v1) => {
+    for (let i = 0; i < n; i++) {
+      const a = ang + wr(-spread, spread), v = wr(v0, v1) * u;
+      P.push({ k: 'c', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - wr(0, 120) * u, c: wpick(['#fff3d6', '#e8d3a8', '#cbb07a', '#ffffff']),
+               life: wr(.7, 1.4), age: 0, grav: 1100 * u, r: wr(1.5, 4) * u, a: wr(0, 6), va: wr(-16, 16) });
+    }
+  };
+  const mist = (x, y, n, r0, v, cols) => {
+    for (let i = 0; i < n; i++) {
+      const a = wr(0, 6.2832), s = wr(.2, 1) * v * u;
+      P.push({ k: 'm', x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, c: wpick(cols), life: wr(.6, 1.2), age: -wr(0, .08), r: wr(.5, 1) * r0 });
+    }
+  };
+  // a skull on screen: born (pops in), hit (cracks), broken (pieces)
+  const addSkull = (x, y, size, born, tier) => { const s = { x, y, size, born, tier, img: tier.spr, broken: false }; skulls.push(s); return s; };
+  // forehead point in sprite coordinates (the sprite is 256 px, its centre is translated to 128,120)
+  const FX = 138, FY = 70;
+  const spot = s => [s.x + (FX - 128) * s.size / 256, s.y + (FY - 128) * s.size / 256];
+  const crack = s => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const cg = cv.getContext('2d');
+    cg.drawImage(s.img, 0, 0); cg.globalCompositeOperation = 'source-atop';
+    const L = wCracks(FX, FY, 9, 110, .35);
+    for (const [w, col] of [[7, 'rgba(20,4,0,.85)'], [2.2, '#fff1c2']]) { cg.strokeStyle = col; cg.lineWidth = w; cg.lineCap = 'round'; for (const l of L) wPartial(cg, l.pts, 1); }
+    const hole = cg.createRadialGradient(FX, FY, 0, FX, FY, 20); hole.addColorStop(0, '#000'); hole.addColorStop(.6, 'rgba(40,6,0,.9)'); hole.addColorStop(1, 'rgba(0,0,0,0)');
+    cg.fillStyle = hole; cg.beginPath(); cg.arc(FX, FY, 20, 0, 6.2832); cg.fill();
+    s.img = cv;
+  };
+  const shatter = (s, t, ang, power, n) => {
+    s.broken = true;
+    const k = s.size / 256, [ix, iy] = spot(s), dx = Math.cos(ang), dy = Math.sin(ang);
+    const sh = wShards({ w: 256, h: 256 }, n, n);
+    for (const q of sh) {
+      const qx = s.x + (q.cx - 128) * k, qy = s.y + (q.cy - 128) * k, rx = qx - ix, ry = qy - iy, d = Math.hypot(rx, ry) || 1;
+      const near = Math.exp(-d / (s.size * .35)), v = (wr(250, 700) * near + wr(80, 260)) * power * u;
+      q.x = 0; q.y = 0; q.vx = rx / d * v + dx * v * .9; q.vy = ry / d * v + dy * v * .9 - wr(60, 220) * u;
+      q.va = wr(-1, 1) * (6 + 14 * near); q.grav = 1200 * u; q.t0 = t; q.hot = near > .45;
+    }
+    groups.push({ img: s.img, x: s.x, y: s.y, k, sh, t0: t });
+  };
+  // a bullet: tracer from off screen to the forehead, then on through it
+  const shoot = (s, t0, tHit, ang, power, n, big) => {
+    const [ix, iy] = spot(s), v = D * .9 / (tHit - t0);
+    shots.push({ ix, iy, ang, v, t0, tHit, w: (big ? 3.6 : 3) * u });
+    at(tHit - .3, t => { s.aim = t; });
+    at(tHit, t => {
+      crack(s); s.hit = t;
+      flashes.push({ t, x: ix, y: iy, r: s.size * 1.1, col: '#fff1c2', len: .2 });
+      flashes.push({ t, x: ix, y: iy, r: s.size * .5, col: '#ff3a1a', len: .5 });
+      rings.push({ t, x: ix, y: iy, col: '#ffd6a0', speed: s.size * 3.2, len: .45, w: 4 * u });
+      spark(ix, iy, ang, .35, big ? 90 : 40, 400, 1500, ['#ffffff', '#ffe08a', '#ffb347', '#ff7a00']);
+      spark(ix, iy, ang + Math.PI, .8, big ? 40 : 18, 150, 600, ['#ffe08a', '#ff5a00']);
+      shake = { t, amp: (big ? 12 : 7) * u, len: .3 };
+    });
+    at(tHit + (big ? .09 : .05), t => {
+      shatter(s, t, ang, power, n);
+      spark(ix, iy, ang, 1.2, big ? 80 : 35, 150, 900, ['#ff2a2a', '#b00000', '#ff6b5e', '#ffffff'], { grav: 800, life: .9, w: 3.5 });
+      bone(ix, iy, ang, 1.4, big ? 45 : 18, 150, 750);
+      mist(ix, iy, big ? 16 : 7, s.size * .35, 260, ['#ff2a2a', '#9a0000', '#ff5a3a']);
+      if (big) flashes.push({ t, x: W / 2, y: H / 2, r: D * .6, col: '#ff1a1a', len: .6, vignette: true });
+    });
+  };
+
+  if (!ace) {
+    const s = addSkull(cx, cy, Math.min(W, H) * .52, .05, TIER);
+    shoot(s, .5, .78, -.32 + wr(-.06, .06), 1, 9, true);
+    at(.86, t => { big = { t, title: true }; });
+  } else {
+    // five skulls in a row, shot one after another (each from a different side), each in a new colour
+    const n = 5, ring = Math.min(W, H) * .3, size = Math.min(W, H) * .23;   // a pentagon around the centre
+    const tiers = [SKULL_TIERS.kill, SKULL_TIERS[2], SKULL_TIERS[3], SKULL_TIERS[4], SKULL_TIERS.hs];
+    tiers.forEach(tt => { tt.spr = tt.spr || makeSkull(tt); });
+    for (let i = 0; i < n; i++) {
+      const a = -Math.PI / 2 + i * 6.2832 / n;
+      const s = addSkull(cx + Math.cos(a) * ring, cy + Math.sin(a) * ring, size, .1 + i * .07, tiers[i]);
+      const from = [-.35, Math.PI + .3, -1.2, Math.PI + 1.1, -.05][i];
+      shoot(s, .45 + i * .2, .62 + i * .2, from, 1.15, 5, false);
+      at(.62 + i * .2, t => { s.pip = t; });
+    }
+    // the pieces are pulled into the centre, gold streaks fly in from the edges
+    at(1.75, t => {
+      pull = t;
+      for (let i = 0; i < 140; i++) {
+        const a = wr(0, 6.2832), r = D * wr(.45, .7), tt = wr(.3, .5);
+        P.push({ k: 'i', x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, tx: cx, ty: cy, t0: t + wr(0, .15), len: tt, c: wpick(['#fff3b0', '#ffcf5a', '#ffb800', '#ffffff']), w: wr(1.2, 3) * u, age: 0, life: 1 });
+      }
+    });
+    at(2.25, t => {
+      big = { t, title: true, ace: true };
+      const R = Math.min(W, H);
+      flashes.push({ t, x: cx, y: cy, r: D, col: '#ffffff', len: .3 });
+      flashes.push({ t, x: cx, y: cy, r: R * .8, col: '#ffb800', len: 1.0 });
+      for (let k = 0; k < 5; k++) rings.push({ t: t + k * .1, x: cx, y: cy, col: k % 2 ? '#ffb800' : '#fff3b0', speed: D * 1.3, len: .8, w: (12 - k * 2) * u });
+      spark(cx, cy, 0, Math.PI, 260, 300, 1800, ['#ffffff', '#fff3b0', '#ffcf5a', '#ffb800', '#ff7a00'], { grav: 300, life: 1.2, w: 3.5, drag: .9 });
+      for (let i = 0; i < 120; i++) P.push({ k: 'f', x: wr(0, W), y: wr(-H * .6, -10), vx: wr(-40, 40) * u, vy: wr(60, 200) * u, a: wr(0, 6), va: wr(-8, 8),
+                                            w: wr(3, 7) * u, h: wr(2, 4) * u, c: wpick(['#fff3b0', '#ffcf5a', '#ffb800', '#c47a10', '#ffffff']), life: 9, age: -wr(0, .4) });
+      shake = { t, amp: 26 * u, len: .8 };
+      document.body.classList.remove('fx-shake', 'fx-shake2'); void document.body.offsetWidth; document.body.classList.add('fx-shake2');
+    });
+  }
+  const T = wTitle(title || (ace ? 'ACE' : 'HEADSHOT'), W, H, { col: ace ? '#ffb800' : '#ff2a2a', edge: ace ? '#3a2200' : '#3a0000' },
+                   ace ? ['#fff7d6', '#ffae22'] : ['#ffe4e1', '#ff2a2a']);
+
+  function draw(t, dt) {
+    for (const x of ev) if (!x.done && t >= x.t) { x.done = true; x.fn(x.t); }
+    const endK = Math.min(1, Math.max(0, (dur - t) / .4));
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
+    g.globalAlpha = .9 * Math.min(1, t / .15) * endK; g.fillStyle = '#030405'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    let sx = 0, sy = 0;
+    if (shake.t >= 0 && t > shake.t && t < shake.t + shake.len) { const k = 1 - (t - shake.t) / shake.len, a = shake.amp * k * k; sx = wr(-a, a); sy = wr(-a, a); }
+    g.translate(sx, sy);
+
+    // the big golden skull (ACE): turning rays behind it
+    if (big && big.ace) {
+      const bt = t - big.t, ra = Math.min(1, bt / .15) * endK * .4;
+      g.save(); g.translate(cx, cy); g.rotate(bt * .5); g.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 16; k++) {
+        const a = k / 16 * 6.2832, w = k % 2 ? .05 : .09, L = D * .7;
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, L); gr.addColorStop(0, sRgba('#fff3b0', ra)); gr.addColorStop(1, sRgba('#ffb800', 0));
+        g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, Math.sin(a + w) * L); g.closePath(); g.fill();
+      }
+      g.restore();
+    }
+
+    // skulls still in one piece
+    for (const s of skulls) {
+      if (s.broken || t < s.born) continue;
+      const p = sClamp((t - s.born) / .25), sc = (1.35 - .35 * eOutBack(p)) * (s.hit ? 1 + .06 * Math.sin((t - s.hit) * 90) : 1);
+      const sz = s.size * sc;
+      g.save(); g.globalAlpha = p * endK; g.shadowColor = s.tier.color; g.shadowBlur = Math.min(22 * u, s.size * .12);
+      g.drawImage(s.img, s.x - sz / 2, s.y - sz * .5, sz, sz); g.restore();
+      // the laser dot finds the forehead, a thin ring closes on it
+      if (s.aim !== undefined && !s.hit) {
+        const k = sClamp((t - s.aim) / .3), [ix, iy] = spot(s), r = s.size * (.6 - .5 * eOutC(k));
+        g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = sRgba('#ff2a2a', .9 * endK); g.lineWidth = 1.6 * u;
+        g.beginPath(); g.arc(ix, iy, r, 0, 6.2832); g.stroke();
+        for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2; g.beginPath(); g.moveTo(ix + Math.cos(a) * r * .6, iy + Math.sin(a) * r * .6); g.lineTo(ix + Math.cos(a) * r * 1.3, iy + Math.sin(a) * r * 1.3); g.stroke(); }
+        const dot = g.createRadialGradient(ix, iy, 0, ix, iy, 7 * u); dot.addColorStop(0, '#ffffff'); dot.addColorStop(.3, '#ff2a2a'); dot.addColorStop(1, 'rgba(255,0,0,0)');
+        g.fillStyle = dot; g.beginPath(); g.arc(ix, iy, 7 * u, 0, 6.2832); g.fill(); g.restore();
+      }
+    }
+    // pieces: fly apart; for the ACE they are pulled into the centre and vanish there
+    for (const gp of groups) {
+      for (const q of gp.sh) {
+        const tt = t - q.t0; if (tt < 0) continue;
+        let px = gp.x + (q.cx - 128) * gp.k + q.x, py = gp.y + (q.cy - 128) * gp.k + q.y, a = 1, sc = 1;
+        if (pull !== null && t > pull) {
+          const k = sClamp((t - pull) / .45), e2 = k * k;
+          if (q.px === undefined) { q.px = px; q.py = py; }
+          px = q.px + (cx - q.px) * e2; py = q.py + (cy - q.py) * e2; q.a += q.va * dt * 3; sc = 1 - k * .8; a = 1 - k * .5;
+          if (k >= 1) continue;
+        } else {
+          q.vy += q.grav * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.a += q.va * dt; q.vx *= Math.exp(-dt * .8);
+          a = Math.max(0, 1 - tt / (ace ? 2 : 1.5));
+          if (py > H + 100) continue;
+        }
+        g.save(); g.globalAlpha = a * endK; g.translate(px, py); g.rotate(q.a); g.scale(sc * gp.k, sc * gp.k);
+        g.beginPath(); g.moveTo(q.p[0][0], q.p[0][1]); g.lineTo(q.p[1][0], q.p[1][1]); g.lineTo(q.p[2][0], q.p[2][1]); g.closePath();
+        g.save(); g.clip(); g.drawImage(gp.img, -q.cx, -q.cy); g.restore();
+        if (q.hot && tt < .4) { g.globalAlpha = (1 - tt / .4) * endK; g.strokeStyle = '#ffb347'; g.lineWidth = 2 / gp.k; g.stroke(); }
+        g.restore();
+      }
+    }
+    // the big golden skull slams in
+    if (big && big.ace) {
+      const bt = t - big.t, p = sClamp(bt / .22), sz = Math.min(W, H) * .58 * (2.2 - 1.2 * eOutBack(p)) * (1 + .05 * Math.sin(bt * 7));
+      g.save(); g.globalAlpha = Math.min(1, p * 1.5) * endK; g.shadowColor = '#ffb800'; g.shadowBlur = 40 * u;
+      g.drawImage(TIER.spr, cx - sz / 2, cy - sz * .5, sz, sz); g.shadowBlur = 0;
+      if (bt < .25) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - bt / .25) * endK; g.drawImage(TIER.spr, cx - sz / 2, cy - sz * .5, sz, sz); }
+      g.restore();
+      if (bt < .9) {                                                    // lightning off the skull
+        if (t - boltT > .05) { boltT = t; bolts = Array.from({ length: 7 }, () => { const a = wr(0, 6.2832), pts = []; for (let k = 0; k <= 8; k++) { const r = sz * (.42 + k * .09); const j = k ? wr(-.2, .2) : 0; pts.push([cx + Math.cos(a + j) * r, cy + Math.sin(a + j) * r]); } return pts; }); }
+        g.save(); g.globalCompositeOperation = 'lighter';
+        for (const [w, col, aa] of [[6 * u, '#ffb800', .35], [1.8 * u, '#fff7d6', 1]]) { g.strokeStyle = sRgba(col, aa * (1 - bt / .9) * endK); g.lineWidth = w; for (const pts of bolts) { g.beginPath(); pts.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.stroke(); } }
+        g.restore();
+      }
+    }
+
+    g.globalCompositeOperation = 'lighter';
+    for (const f of flashes) {
+      const k = (t - f.t) / f.len; if (k < 0 || k > 1) continue;
+      const gr = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.r);
+      if (f.vignette) { gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, sRgba(f.col, .55 * (1 - k) * endK)); }
+      else { gr.addColorStop(0, sRgba('#ffffff', (1 - k) * endK)); gr.addColorStop(.3, sRgba(f.col, .7 * (1 - k) * endK)); gr.addColorStop(1, sRgba(f.col, 0)); }
+      g.fillStyle = gr; g.fillRect(f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+    }
+    for (const r of rings) {
+      const k = (t - r.t) / r.len; if (k < 0 || k > 1) continue;
+      g.strokeStyle = sRgba(r.col, (1 - k) * endK); g.lineWidth = r.w * (1 - k) + 1;
+      g.beginPath(); g.arc(r.x, r.y, r.speed * eOutC(k) * r.len, 0, 6.2832); g.stroke();
+    }
+    // bullets: a tracer to the forehead, then on through and off the screen
+    for (const b of shots) {
+      if (t < b.t0) continue;
+      const d = (b.tHit - t) * b.v, x = b.ix - Math.cos(b.ang) * d, y = b.iy - Math.sin(b.ang) * d;
+      if (x < -D || x > W + D || y < -D || y > H + D) continue;
+      g.globalAlpha = endK; wShell(g, x, y, b.ang, Math.min(D * .35, b.v * .07), '#ffd27a', b.w);
+    }
+    g.globalAlpha = 1;
+    // particles
+    for (const p of P) {
+      p.age += dt; if (p.age < 0) continue;
+      if (p.k === 'i') {                                               // streaks pulled into the centre
+        const k = sClamp((t - p.t0) / p.len); if (k <= 0 || k >= 1) continue;
+        const e2 = k * k, x = p.x + (p.tx - p.x) * e2, y = p.y + (p.ty - p.y) * e2, x0 = p.x + (p.tx - p.x) * Math.max(0, e2 - .12), y0 = p.y + (p.ty - p.y) * Math.max(0, e2 - .12);
+        g.strokeStyle = sRgba(p.c, k * endK); g.lineWidth = p.w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x, y); g.stroke();
+        continue;
+      }
+      if (p.age > p.life) continue;
+      const k = p.age / p.life;
+      if (p.k === 's') {
+        const ox = p.x, oy = p.y; p.vx *= Math.exp(-dt * p.drag); p.vy = p.vy * Math.exp(-dt * p.drag) + p.grav * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+        g.strokeStyle = sRgba(p.c, (1 - k) * endK); g.lineWidth = p.w; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ox - (p.x - ox) * 1.6, oy - (p.y - oy) * 1.6); g.lineTo(p.x, p.y); g.stroke();
+      } else if (p.k === 'm') {
+        p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.exp(-dt * 3); p.vy *= Math.exp(-dt * 3);
+        const r = p.r * (1 + k * 1.5), gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        gr.addColorStop(0, sRgba(p.c, .35 * (1 - k) * endK)); gr.addColorStop(1, sRgba(p.c, 0));
+        g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 6.2832); g.fill();
+      }
+    }
+    g.globalCompositeOperation = 'source-over';
+    for (const p of P) {                                               // solid bits: bone chips and gold confetti
+      if (p.age < 0 || p.age > p.life || (p.k !== 'c' && p.k !== 'f')) continue;
+      p.vy += (p.k === 'c' ? p.grav : 0) * dt; p.x += p.vx * dt + (p.k === 'f' ? Math.sin(p.age * 4 + p.a) * 30 * u * dt : 0); p.y += p.vy * dt; p.a += p.va * dt;
+      if (p.y > H + 20) continue;
+      g.save(); g.globalAlpha = (p.k === 'c' ? 1 - p.age / p.life : 1) * endK; g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c;
+      if (p.k === 'c') { g.beginPath(); g.moveTo(-p.r, -p.r * .6); g.lineTo(p.r, -p.r * .3); g.lineTo(p.r * .2, p.r); g.closePath(); g.fill(); }
+      else g.fillRect(-p.w / 2, -p.h / 2 * Math.abs(Math.cos(p.age * 6 + p.a)), p.w, p.h * Math.abs(Math.cos(p.age * 6 + p.a)) + .5);
+      g.restore();
+    }
+    // ACE: the five skulls as pips (each lights up when its shot lands)
+    if (ace && H > W * 1.2) {                                         // portrait only: no room under the title in landscape
+      skulls.forEach((s, i) => {
+        if (s.pip === undefined || !big) return;
+        const p = sClamp((t - big.t - .35 - i * .07) / .2), gap = 30 * u, x = cx + (i - 2) * gap, sz = 24 * u * eOutBack(p);
+        if (p <= 0) return;
+        g.save(); g.globalAlpha = endK; g.shadowColor = s.tier.color; g.shadowBlur = 10 * u; g.drawImage(s.tier.spr, x - sz / 2, H * .9 - sz / 2, sz, sz); g.restore();
+      });
+    }
+    // title slams in under the skull, then the weapon / subtitle
+    if (big && big.title) {
+      const bt = t - big.t - (ace ? .18 : 0); if (bt > 0) {
+        const p = sClamp(bt / .16), sc = (2.4 - 1.4 * eOutC(p)) * (ace ? 1 : .8) * Math.min(1, W * .86 / T.w);
+        const ty = ace ? cy + Math.min(W, H) * .29 + T.h * sc * .38 : cy + Math.min(W, H) * .32;
+        g.save(); g.globalAlpha = Math.min(1, p * 1.4) * endK; g.translate(cx, Math.min(H * .86, ty)); g.scale(sc, sc);
+        g.drawImage(T.cv, -T.w / 2, -T.h / 2); g.restore();
+        if (sub && bt > .25) {
+          g.globalAlpha = sClamp((bt - .25) / .2) * endK; g.font = `700 ${13 * u}px ${SKULL_FONT}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+          g.fillStyle = ace ? '#ffe8a8' : '#ffd6d6'; g.fillText(sub.split('').join(' '), cx, Math.min(H * .86, ty) + T.th * sc * .62 + 8 * u);
+          g.globalAlpha = 1;
+        }
+      }
+    }
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  let prev = performance.now(), t = 0;
+  (function step(now) {
+    const dt = Math.min(.05, (now - prev) / 1000); prev = now; t += dt;
+    draw(t, dt);
+    if (t < dur && !e.cut) requestAnimationFrame(step);
+    else { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); c.style.display = 'none'; document.body.classList.remove('fx-shake', 'fx-shake2'); done(); }
   })(prev);
 }
 

@@ -457,13 +457,13 @@ const send = (frame, msg) => { try { frame.contentWindow.postMessage(msg, locati
 
 // ---------- the effect buttons ----------
 const PADS = [
-  { game: 'Counter-Strike 2', note: T('Бомба відраховує 15 секунд замість 40, щоб не чекати.', 'The bomb counts 15 seconds instead of 40, so you don\'t have to wait.'), keys: [
+  { game: 'Counter-Strike 2', keys: [
     [T('Вбивство', 'Kill'), { kind: 'c_kill', title: T('ВБИВСТВО!', 'KILL!'), sub: 'AK-47' }],
     ['Headshot', { kind: 'c_hs', title: 'HEADSHOT!', sub: 'AWP' }],
     ['Triple kill', { kind: 'c_multi', title: 'TRIPLE KILL', sub: 'M4A1-S', level: 3 }],
     ['ACE', { kind: 'c_multi', title: 'ACE!', sub: T('5 вбивств за раунд', '5 kills in one round'), level: 5 }],
     [T('Флешка', 'Flashbang'), { kind: 'c_flash', title: T('ЗАСЛІПИЛО!', 'FLASHED!'), level: 2 }],
-    [T('Бомба', 'Bomb'), { bomb: true, kind: 'c_bomb', title: T('БОМБУ ЗАКЛАДЕНО', 'BOMB PLANTED'), sub: T('15 секунд', '15 seconds'), level: 2 }],
+    [T('Бомба', 'Bomb'), { bomb: true, kind: 'c_bomb', title: T('БОМБУ ЗАКЛАДЕНО', 'BOMB PLANTED'), level: 2 }],
     ['MVP', { kind: 'c_mvp', title: 'MVP', sub: T('найкращий гравець раунду', 'most valuable player'), level: 4 }],
   ]},
   { game: 'Dota 2', keys: [
@@ -486,7 +486,7 @@ for (const p of PADS) {
   for (const [label, fx] of p.keys) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'key'; b.textContent = label;
     b.onclick = () => {
-      if (fx.bomb) send(tryDash, { type: 'bomb', left: 15, kit: false });
+      if (fx.bomb) send(tryDash, { type: 'bomb', left: 20, kit: false });
       send(tryDash, { type: 'fx', kind: fx.kind, title: fx.title, sub: fx.sub || '', level: fx.level || 1 });
       b.classList.add('fired'); setTimeout(() => b.classList.remove('fired'), 300);
     };
