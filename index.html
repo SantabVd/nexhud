@@ -33,7 +33,10 @@
   .bar { position:fixed; inset:0 0 auto; z-index:20; display:flex; align-items:center; justify-content:space-between; padding:16px 24px;
          background:linear-gradient(var(--ink) 30%, transparent); }
   .brand { display:flex; align-items:center; gap:12px; text-decoration:none; font:800 18px/1 var(--display); letter-spacing:.04em; }
-  .brand svg { width:34px; height:34px; }
+  .brand > svg { width:34px; height:34px; }
+  .brand-lottie { display:none; height:40px; aspect-ratio:770/197; margin:-3px 0; }
+  .brand.anim > svg, .brand.anim > span:not(.brand-lottie) { display:none; }
+  .brand.anim .brand-lottie { display:block; }
   .brand b { background:var(--metal); -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:800; }
   .bar nav { display:flex; gap:22px; align-items:center; font-size:15px; }
   .bar nav a { text-decoration:none; color:var(--mute); }
@@ -211,6 +214,7 @@
     <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d58f"/><stop offset=".45" stop-color="#c99a48"/><stop offset=".7" stop-color="#8a6326"/><stop offset="1" stop-color="#e2b866"/></linearGradient></defs>
       <path d="M18 5h28l16 27-16 27H18L2 32z" fill="none" stroke="url(#g)" stroke-width="3"/><path d="M23 46V18l18 28V18" fill="none" stroke="url(#g)" stroke-width="5" stroke-linejoin="bevel"/></svg>
     <span>NEX<b>HUD</b></span>
+    <span class="brand-lottie" aria-hidden="true"></span>
   </a>
   <nav>
     <a class="hide-s" href="#try" data-en="Try it">Спробуй</a>
@@ -743,6 +747,22 @@ if (!reduced) {
   draw();
   if (!reduced) setInterval(() => { pts.shift(); const t = Date.now() / 1000; pts.push(50 + 25 * Math.sin(t / 2) + Math.random() * 14); draw(); }, 700);
 })();
+
+// ---------- animated logo in the header (Lottie); the static SVG stays for reduced motion or if loading fails ----------
+if (!reduced) addEventListener('load', () => {
+  const brand = document.querySelector('.brand'), box = brand.querySelector('.brand-lottie');
+  const s = document.createElement('script');
+  s.src = 'lottie_light.min.js';
+  s.onload = async () => {
+    try {
+      const data = await (await fetch('nexhud_logo_header.json')).json();
+      const an = lottie.loadAnimation({ container: box, renderer: 'svg', loop: false, autoplay: false, animationData: data });
+      an.addEventListener('DOMLoaded', () => { brand.classList.add('anim'); an.play(); });
+      brand.addEventListener('mouseenter', () => { if (an.isPaused) an.playSegments([108, 170], true); });  // replay the light sweep
+    } catch (e) { /* keep the static logo */ }
+  };
+  document.head.appendChild(s);
+});
 </script>
 </body>
 </html>
