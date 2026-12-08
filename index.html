@@ -9,6 +9,8 @@
 <meta property="og:description" content="Live PC stats and a reaction to every kill in CS2, Dota 2 and World of Tanks, on the phone next to your monitor.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="lottie_light.min.js" as="script">
+<link rel="preload" href="nexhud_logo_header.json" as="fetch" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Onest:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M18 6h28l16 26-16 26H18L2 32z' fill='%230a0d12' stroke='%23e2b866' stroke-width='4'/%3E%3Cpath d='M23 46V18l18 28V18' fill='none' stroke='%23e2b866' stroke-width='5'/%3E%3C/svg%3E">
 <style>
@@ -34,7 +36,15 @@
          background:linear-gradient(var(--ink) 30%, transparent); }
   .brand { display:flex; align-items:center; gap:12px; text-decoration:none; font:800 18px/1 var(--display); letter-spacing:.04em; }
   .brand > svg { width:34px; height:34px; }
-  .brand-lottie { display:none; height:40px; aspect-ratio:770/197; margin:-3px 0; }
+  .brand-lottie { display:none; height:66px; aspect-ratio:770/197; margin:-4px 0; }
+  @media (min-width: 561px) { .bar { padding:26px 28px; } .hero { padding-top:124px; } }
+  @media (min-width: 1440px) {   /* wide screens: a larger logo in the middle of the bar, links stay on the right */
+    .bar { justify-content:flex-end; padding:50px 28px; }
+    .brand { position:absolute; left:50%; transform:translateX(-50%); }
+    .brand-lottie { height:84px; margin:-6px 0; }
+    .hero { padding-top:140px; }
+  }
+  @media (max-width: 560px) { .brand-lottie { height:40px; margin:-3px 0; } }
   .brand.anim > svg, .brand.anim > span:not(.brand-lottie) { display:none; }
   .brand.anim .brand-lottie { display:block; }
   .brand b { background:var(--metal); -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:800; }
@@ -216,6 +226,7 @@
     <span>NEX<b>HUD</b></span>
     <span class="brand-lottie" aria-hidden="true"></span>
   </a>
+  <script>document.querySelector('.brand').classList.add('anim')</script>
   <nav>
     <a class="hide-s" href="#try" data-en="Try it">Спробуй</a>
     <a class="hide-s" href="#how" data-en="How it works">Як це працює</a>
@@ -748,21 +759,29 @@ if (!reduced) {
   if (!reduced) setInterval(() => { pts.shift(); const t = Date.now() / 1000; pts.push(50 + 25 * Math.sin(t / 2) + Math.random() * 14); draw(); }, 700);
 })();
 
-// ---------- animated logo in the header (Lottie); the static SVG stays for reduced motion or if loading fails ----------
-if (!reduced) addEventListener('load', () => {
+// ---------- animated logo in the header (Lottie). The small static SVG is hidden from the first paint
+// (see the inline script in the header) and only comes back if the animation can't load. ----------
+(() => {
   const brand = document.querySelector('.brand'), box = brand.querySelector('.brand-lottie');
+  const fallback = () => brand.classList.remove('anim');
+  const timer = setTimeout(fallback, 5000);
   const s = document.createElement('script');
   s.src = 'lottie_light.min.js';
+  s.onerror = fallback;
   s.onload = async () => {
     try {
       const data = await (await fetch('nexhud_logo_header.json')).json();
       const an = lottie.loadAnimation({ container: box, renderer: 'svg', loop: false, autoplay: false, animationData: data });
-      an.addEventListener('DOMLoaded', () => { brand.classList.add('anim'); an.play(); });
-      brand.addEventListener('mouseenter', () => { if (an.isPaused) an.playSegments([108, 170], true); });  // replay the light sweep
-    } catch (e) { /* keep the static logo */ }
+      an.addEventListener('DOMLoaded', () => {
+        clearTimeout(timer);
+        brand.classList.add('anim');
+        if (reduced) an.goToAndStop(data.op - 1, true); else an.play();
+      });
+      if (!reduced) brand.addEventListener('mouseenter', () => { if (an.isPaused) an.playSegments([108, 170], true); });  // replay the light sweep
+    } catch (e) { fallback(); }
   };
   document.head.appendChild(s);
-});
+})();
 </script>
 </body>
 </html>
