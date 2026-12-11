@@ -4,6 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>NexHUD</title>
+<script>
+// Lite mode for weak phones: no glow, no blur, nothing moves by itself, canvases at 1x.
+// Kept on this device (localStorage); ?lite=1 / ?lite=0 sets it; never chosen = on only for phones with 2 GB of memory or less.
+(function () {
+  var q = new URLSearchParams(location.search).get('lite'), v = null;
+  try { if (q === '1' || q === '0') localStorage.setItem('lite', q); v = localStorage.getItem('lite'); } catch (e) {}
+  var on = v === '1' || (v === null && !!navigator.deviceMemory && navigator.deviceMemory <= 2);
+  window.PD_LITE = on;
+  if (!on) return;
+  document.documentElement.classList.add('lite');
+  try { Object.defineProperty(window, 'devicePixelRatio', { get: function () { return 1; }, configurable: true }); } catch (e) {}
+  try { Object.defineProperty(CanvasRenderingContext2D.prototype, 'shadowBlur', { get: function () { return 0; }, set: function () {}, configurable: true }); } catch (e) {}
+})();
+</script>
 <style>
   /* pure black background and cards: black pixels are switched off on OLED screens */
   :root { --bg:#000; --card:#000; --line:#232a36; --track:#151a22; --text:#e6edf3; --dim:#7d8590; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; }
@@ -27,7 +41,7 @@
   .spark { position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.85; }
   #status { font-size:11px; color:var(--dim); text-align:center; }
   .hidden { display:none !important; }
-  .demo #gear, .demo #status { display:none; }
+  .demo #gear, .demo #mediaBtn, .demo #status { display:none; }
   #goldCard { transition: background .4s, box-shadow .4s; }
   #goldCard.bb-ok { background:#10261a; box-shadow: inset 0 0 0 2px var(--ok), 0 0 18px rgba(63,185,80,.35); }
   #goldCard.bb-ok .value, #goldCard.bb-ok .sub { color:var(--ok); }
@@ -190,6 +204,10 @@
     70% { transform:translate(-5px,3px); } 85% { transform:translate(3px,-2px); } }
   /* modes: what the dashboard shows and reacts to (gear button in the corner) */
   #gear { position:fixed; right:6px; bottom:2px; z-index:47; background:none; border:none; color:var(--dim); font-size:18px; padding:4px 8px; cursor:pointer; opacity:.7; }
+  /* quick way to the media controls (music, volume) of the control panel: bottom left, the pair of the gear */
+  #mediaBtn { position:fixed; left:6px; bottom:2px; z-index:47; background:none; border:none; color:var(--dim); padding:4px 8px; cursor:pointer; opacity:.7;
+    display:flex; align-items:center; gap:5px; font-size:12px; }
+  #mediaBtn svg { width:17px; height:17px; }
   #modes { position:fixed; inset:0; z-index:60; display:none; align-items:center; justify-content:center; background:rgba(0,0,0,.7); }
   #modes.on { display:flex; }
   #modes .box { background:#0d1117; border:1px solid #30363d; border-radius:16px; padding:18px 20px; width:min(560px,92vw); max-height:92vh; overflow:auto; }
@@ -221,12 +239,40 @@
     0%,100% { border-color:var(--ndim); box-shadow:0 0 2px var(--ndim), 0 0 6px var(--ng15), inset 0 0 6px var(--ni6); }
     50% { border-color:var(--nb); box-shadow:0 0 4px var(--nb), 0 0 22px var(--ng60), inset 0 0 18px var(--ni22); } }
   @media (prefers-reduced-motion: reduce) { body[data-theme="n-pulse"] #app .card { animation:none; } }
+  /* neon gradient: the frame is a gradient of the chosen colours that runs around; the glow and the text
+     flow through the same colours (JS moves --nb and the rest along --gr) */
+  body[data-theme="n-flow"] { --gr:#ff2bd6, #a24dff, #00e5ff, #ff2bd6, #a24dff, #00e5ff, #ff2bd6; }
+  /* The running frame is a strip twice the card's width that slides under a card-coloured cover 2px smaller:
+     only transform moves, so the phone's GPU runs it at full speed without repainting anything. */
+  body[data-theme="n-flow"] #app .card:not(.cc) { border:0; position:relative; overflow:hidden; isolation:isolate;
+    box-shadow:0 0 3px var(--nb), 0 0 16px var(--ng); }
+  body[data-theme="n-flow"] #app .card:not(.cc)::before { content:''; position:absolute; z-index:-2; left:0; top:0; width:200%; height:100%;
+    background:linear-gradient(90deg, var(--gr)); animation:neonFlow 6s linear infinite; will-change:transform; }
+  body[data-theme="n-flow"] #app .card:not(.cc)::after { content:''; position:absolute; z-index:-1; inset:2px; border-radius:12px;
+    background:var(--card); box-shadow:inset 0 0 14px var(--ni); }
+  body[data-theme="n-flow"] #app .card:not(.cc) > .spark { inset:2px; width:calc(100% - 4px); height:calc(100% - 4px); }
+  @keyframes neonFlow { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { body[data-theme="n-flow"] #app .card::before { animation:none; } }
+  #modes .gradRow { display:none; align-items:center; gap:10px; flex-wrap:wrap; padding:0 0 12px; }
+  body[data-theme="n-flow"] #modes .gradRow { display:flex; }
+  #modes .gradRow .prev { flex:1 1 100%; height:10px; border-radius:99px; background:linear-gradient(90deg, var(--gr)) 0 0 / 200% 100%;
+    animation:neonFlow2 6s linear infinite; }
+  @keyframes neonFlow2 { to { background-position:100% 0; } }
+  #modes .gradRow .slot { width:40px; height:40px; border-radius:12px; border:2px solid #000; padding:0; cursor:pointer;
+    background:var(--c); box-shadow:0 0 10px var(--c); outline:2px solid transparent; outline-offset:2px; }
+  #modes .gradRow .slot.on { outline-color:#fff; }
+  #modes .gradRow .pm { width:40px; height:40px; border-radius:12px; border:1px solid #30363d; background:#161b22; color:var(--text);
+    font-size:22px; line-height:1; cursor:pointer; }
+  #modes .gradRow small { flex:1 1 100%; }
+  body[data-theme="n-flow"] #modes .neonCols button.on { outline-color:transparent; }
   #modes .themes { display:flex; flex-wrap:wrap; gap:8px; padding:4px 0 12px; }
   #modes .themes button { padding:8px 13px; border-radius:999px; border:1px solid #30363d; background:#161b22; color:var(--dim); font-size:14px; cursor:pointer; }
   #modes .neonCols { display:flex; flex-wrap:wrap; gap:10px; padding:0 0 12px; }
   #modes .neonCols button { width:34px; height:34px; border-radius:50%; border:2px solid #000; cursor:pointer; padding:0;
     background:var(--c); box-shadow:0 0 8px var(--c); outline:2px solid transparent; outline-offset:2px; }
   #modes .neonCols button.on { outline-color:#fff; }
+  body.garland #app { padding-top:24px; }      /* room for the New Year garland along the top */
+  #modes .themes button.xmas { border-style:dashed; }
   #modes .themes button.on { border-color:var(--nb, #ff2040); color:#fff; background:#161b22; box-shadow:0 0 10px var(--ng, rgba(255,32,64,.45)); }
   #modes .skins { display:flex; gap:8px; flex-wrap:wrap; padding:0 2px 10px 34px; }
   #modes .skins button { padding:7px 12px; border-radius:999px; border:1px solid #30363d; background:#161b22; color:var(--dim); font-size:14px; cursor:pointer; }
@@ -314,6 +360,18 @@
   #idle iframe { width:100%; height:100%; border:0; background:#000; }
   #idleClock { font:200 clamp(48px,22vmin,180px)/1 system-ui, "Segoe UI", Roboto, sans-serif; color:#30363d; font-variant-numeric:tabular-nums; text-align:center; }
   #idleClock small { display:block; font-size:.12em; letter-spacing:.2em; margin-top:1.5vmin; }
+  /* ---------- lite mode (weak phones, see the script in <head>): no glow, no blur, nothing animates by itself ---------- */
+  html.lite #pc .card .label, html.lite #pc .card .value, html.lite #pc .card .sub,
+  html.lite body[data-theme^="n-"] #app .card .label, html.lite body[data-theme^="n-"] #app .card .value,
+  html.lite body[data-theme^="n-"] #app .dname, html.lite body[data-theme^="n-"] #app .tv, html.lite body[data-theme^="n-"] #app .dfree { text-shadow:none; }
+  html.lite body[data-theme^="n-"] #app .card, html.lite body[data-theme="n-flow"] #app .card:not(.cc) { box-shadow:none; animation:none; }
+  html.lite body[data-theme="n-flow"] #app .card:not(.cc)::before, html.lite #modes .gradRow .prev { animation:none; }
+  html.lite body[data-theme="n-flow"] #app .card:not(.cc)::after { box-shadow:none; }
+  html.lite body[data-theme="n-flow"] { animation:none !important; }
+  html.lite body[data-theme^="n-"] .bar > i { box-shadow:none; }
+  html.lite #pdGarland .bulb, html.lite #pdPerm .ph i { animation:none !important; }
+  html.lite * { -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  html.lite #hud *, html.lite #glass * { filter:none !important; text-shadow:none !important; box-shadow:none !important; }
 </style>
 </head>
 <body>
@@ -377,14 +435,17 @@
   <div id="status" data-en="connecting…">підключення…</div>
 </div>
 <button id="gear" title="Modes" aria-label="Modes">⚙</button>
+<button id="mediaBtn" title="Media" aria-label="Media"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6z"/></svg><span data-en="Media">Медіа</span></button>
 <div id="modes"><div class="box">
   <h3 data-en="What to show">Що показувати</h3>
   <div class="hint" data-en="Untick what you don't need. Saved on the PC, so the app and the browser agree.">Зніми галочки з того, що не потрібно. Зберігається на ПК, тож застосунок і браузер працюють однаково.</div>
   <b class="thTitle" data-en="Panel look">Вигляд панелі</b>
   <div class="themes" id="themesList"></div>
+  <div class="gradRow" id="gradRow"></div>
   <div class="neonCols" id="neonCols"></div>
   <div id="modesList"></div>
   <button class="done alt" id="cardsOpen" data-en="Customize cards…">Налаштувати плашки…</button>
+  <button class="done alt" id="cs2Keys" data-en="CS2: Premier and FACEIT (keys)…">CS2: Premier і FACEIT (ключі)…</button>
   <button class="done alt" id="panelOpen" data-en="Control panel (music, DaVinci, Premiere)…">Панель керування (музика, DaVinci, Premiere)…</button>
   <button class="done" id="modesDone" data-en="Done">Готово</button>
 </div></div>
@@ -404,28 +465,27 @@
 <div id="bombDim"></div><div id="bombGlow"></div>
 <div id="bomb"><div class="bh"><span class="led"></span><span data-en="BOMB">БОМБА</span></div><div class="bt">40<small>.0</small></div><div class="bar"><i></i></div><div class="bn"></div></div>
 
-<script src="/static/pair-ui.js"></script>
-<script src="/static/perm-ui.js"></script>
+<script src="i18n.js"></script>
+<script src="lolfx.js"></script>
+<script src="csfx.js"></script>
+<script src="pair-ui.js"></script>
+<script src="garland.js"></script>
+<script src="perm-ui.js"></script>
+<script src="hud.js"></script>
+<script src="glass.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 // ---------- language: ?lang=uk|en|auto (saved), else the phone/browser language ----------
-const LANG = (() => {
-  const q = new URLSearchParams(location.search).get('lang');
-  try {
-    if (q === 'uk' || q === 'en') localStorage.setItem('lang', q);
-    else if (q === 'auto') localStorage.removeItem('lang');
-    const s = localStorage.getItem('lang');
-    if (s === 'uk' || s === 'en') return s;
-  } catch (e) {}
-  const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
-  return /^(uk|ru|be)/i.test(nav) ? 'uk' : 'en';
-})();
-const T = (uk, en) => LANG === 'en' ? en : uk;
+const LANG = PDLang.detect();
+const T = PDLang.T(LANG);
 document.documentElement.lang = LANG;
 // ?demo: no PC needed. Made-up but lively numbers, effects come from the parent page (the website) via postMessage.
 const DEMO = new URLSearchParams(location.search).has('demo');
 if (DEMO) document.documentElement.classList.add('demo');
-if (LANG === 'en') document.querySelectorAll('[data-en]').forEach(e => { e.textContent = e.dataset.en; });
+PDLang.apply(LANG);
+// effect texts from the PC come in Ukrainian and English; Polish is looked up from the English
+const fxTitle = e => (LANG === 'uk' ? e.title : T(e.title, e.title_en || e.title)) || '';
+const fxSub = e => (LANG === 'uk' ? e.sub : T(e.sub, e.sub_en == null ? e.sub : e.sub_en)) || '';
 
 const demoSt = { t0: performance.now(), bombEnd: null, kit: false };
 function demoState() {
@@ -438,7 +498,7 @@ function demoState() {
   if (demoSt.bombEnd !== null) { bomb = demoSt.bombEnd - performance.now() / 1000; if (bomb < -1.5) { demoSt.bombEnd = null; bomb = null; } }
   const h = new Date().getHours();
   return {
-    mode: 'pc', features: { pc: true, dota: true, wot: true, cs2: true, face: true }, fx: [], fx_boot: 1, now: Date.now() / 1000,
+    mode: 'pc', features: { pc: true, dota: true, wot: true, cs2: true, lol: true, face: true }, fx: [], fx_boot: 1, now: Date.now() / 1000,
     bomb_left: bomb, bomb_kit: demoSt.kit,
     pc: {
       cpu: { load: Math.round(cpu), temp: Math.round(58 + cpu / 6), freq: 4700 + Math.round(rnd(200)) },
@@ -457,7 +517,7 @@ if (DEMO) addEventListener('message', ev => {
   if (m.type === 'fx') {
     fxQueue.length = 0;
     if (fxCur) fxCur.cut = true;          // on the website each button starts its animation at once
-    fxQueue.push({ id: 0, kind: m.kind, title: m.title, title_en: m.title, sub: m.sub || '', sub_en: m.sub || '', level: m.level || 1, demo: true });
+    fxQueue.push({ id: 0, kind: m.kind, title: m.title, title_en: m.title, sub: m.sub || '', sub_en: m.sub || '', level: m.level || 1, v: m.v, demo: true });
     playNextFx();
   } else if (m.type === 'bomb') {
     demoSt.bombEnd = performance.now() / 1000 + (m.left || 40); demoSt.kit = !!m.kit; tick();
@@ -662,12 +722,16 @@ const MODES = [
   ['dota', 'Dota 2', T('Екран матчу (GPM, таймери) і анімації вбивств', 'Match screen (GPM, timers) and kill animations')],
   ['wot', 'World of Tanks', T('Анімації пострілів, знищень і результату бою', 'Shot, kill and battle result animations')],
   ['cs2', 'Counter-Strike 2', T('Анімації вбивств, флешки, бомби і таймер бомби', 'Kill, flash and bomb animations, bomb timer')],
+  ['lol', 'League of Legends', T('Анімації вбивств, мультикілів, драконів, Барона і результату', 'Kill, multikill, dragon, Baron and result animations')],
   ['face', T('Личко Claude', 'Claude face'), T('Анімоване личко, коли Claude працює', 'The animated face while Claude works')],
 ];
-let features = { pc: true, dota: true, wot: true, cs2: true, face: true };
+let features = { pc: true, dota: true, wot: true, cs2: true, lol: true, face: true };
 let faceSkin = 'orb', faceSkinSent = 0;
 // ---------- panel look (theme): stored on the PC; ?theme= previews one without saving ----------
-const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Неон', 'Neon')]];
+const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Неон', 'Neon')], ['n-flow', T('Неон-градієнт', 'Neon gradient')], ['hud', T('Кібер-HUD', 'Cyber HUD')], ['glass', T('Віджети', 'Widgets')]];
+// these two looks draw the whole PC screen by themselves (static/hud.js, static/glass.js)
+if (window.PDHud) PDHud.init(LANG, T);
+if (window.PDGlass) PDGlass.init(LANG, T);
 const NEON_COLS = ['#ff2040', '#ff6a00', '#ffc400', '#22ff7a', '#00e5ff', '#2f6bff', '#a24dff', '#ff2bd6', '#dfe6ff'];
 const themeParam = new URLSearchParams(location.search).get('theme');
 const neonParam = (q => q && /^[0-9a-f]{6}$/i.test(q) ? '#' + q.toLowerCase() : null)(new URLSearchParams(location.search).get('neon'));
@@ -678,26 +742,108 @@ function paintNeon() {
   for (const k in neonVars) { if (on) document.body.style.setProperty(k, neonVars[k]); else document.body.style.removeProperty(k); }
 }
 // every neon shade is computed here (no color-mix in CSS, so older phone browsers get it too)
+function neonCalc(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const mix = (t, w) => '#' + c.map((v, i) => Math.round(v + ((Array.isArray(w) ? w[i] : w) - v) * t).toString(16).padStart(2, '0')).join('');
+  const a = x => 'rgba(' + c.join(',') + ',' + x + ')';
+  const v = { '--nb': hex, '--ng': a(.45), '--ni': a(.16), '--nl': mix(.4, 255), '--nvg': a(.75),
+    '--text': mix(.9, 255), '--dim': mix(.5, 138), '--line': mix(.78, 0), '--track': mix(.9, 0),
+    '--ok': mix(.15, 0), '--warn': mix(.25, 255), '--bad': hex,
+    '--ndim': mix(.55, 0), '--ng15': a(.15), '--ng60': a(.6), '--ni6': a(.06), '--ni22': a(.22) };
+  return { v, spark: { cpu: hex, gpu: mix(.3, 255), vram: mix(.55, 255), ram: mix(.2, 0), gpu_temp: mix(.15, 255), down: hex, up: mix(.55, 255) } };
+}
+const isFlow = () => document.body.dataset.theme === 'n-flow';
 function setNeon(hex) {
   if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
   neonCol = hex.toLowerCase();
-  const c = [1, 3, 5].map(i => parseInt(neonCol.slice(i, i + 2), 16));
-  const mix = (t, w) => '#' + c.map((v, i) => Math.round(v + ((Array.isArray(w) ? w[i] : w) - v) * t).toString(16).padStart(2, '0')).join('');
-  const a = x => 'rgba(' + c.join(',') + ',' + x + ')';
-  const v = { '--nb': neonCol, '--ng': a(.45), '--ni': a(.16), '--nl': mix(.4, 255), '--nvg': a(.75),
-    '--text': mix(.9, 255), '--dim': mix(.5, 138), '--line': mix(.78, 0), '--track': mix(.9, 0),
-    '--ok': mix(.15, 0), '--warn': mix(.25, 255), '--bad': neonCol,
-    '--ndim': mix(.55, 0), '--ng15': a(.15), '--ng60': a(.6), '--ni6': a(.06), '--ni22': a(.22) };
-  neonVars = v; paintNeon();
-  neonSpark = { cpu: neonCol, gpu: mix(.3, 255), vram: mix(.55, 255), ram: mix(.2, 0), gpu_temp: mix(.15, 255), down: neonCol, up: mix(.55, 255) };
+  if (!isFlow()) { const r = neonCalc(neonCol); neonVars = r.v; neonSpark = r.spark; paintNeon(); }
   document.querySelectorAll('#modes .neonCols button').forEach(b => b.classList.toggle('on', b.dataset.c === neonCol));
   requestAnimationFrame(drawSparks);
 }
+// ---------- neon gradient (n-flow): 2-4 colours; the frames run through them, the glow and text flow from one to the next ----------
+let grad = ['#ff2bd6', '#a24dff', '#00e5ff'], gradSlot = 0;
+function setGrad(list) {
+  if (!Array.isArray(list) || list.length < 2 || list.length > 4 || !list.every(x => /^#[0-9a-f]{6}$/i.test(x || ''))) return;
+  grad = list.map(x => x.toLowerCase());
+  if (gradSlot >= grad.length) gradSlot = 0;
+  document.body.style.setProperty('--gr', [...grad, ...grad, grad[0]].join(', '));
+  flowCss();
+  flowTick();
+}
+// The colour flow itself is a CSS animation of the neon variables (registered as colours, so the browser blends them
+// every frame, smoothly and without JS). Phones too old for that get the JS fallback below.
+const FLOW_SEG = 2.2;   // seconds from one colour to the next
+const FLOW_KEYS = Object.keys(neonCalc('#000000').v);
+const FLOW_CSS = !!(window.CSS && CSS.registerProperty) && FLOW_KEYS.every(k => {
+  try { CSS.registerProperty({ name: k, syntax: '<color>', inherits: true, initialValue: 'transparent' }); return true; }
+  catch (e) { return e && e.name === 'InvalidModificationError'; }   // already registered
+});
+// colour between two hex colours, e = 0..1
+const mixHex = (a, b, e) => '#' + [1, 3, 5].map(k => { const u = parseInt(a.slice(k, k + 2), 16), w = parseInt(b.slice(k, k + 2), 16);
+  return Math.round(u + (w - u) * e).toString(16).padStart(2, '0'); }).join('');
+const smooth = f => f * f * (3 - 2 * f);
+// Repainting every glow costs the most, so the colours change about 20 times a second (FLOW_FPS) in small steps you can't see,
+// not on every frame; the eased curve is built from FLOW_SUB straight pieces per colour.
+const FLOW_FPS = 20, FLOW_SUB = 4;
+function flowCss() {
+  if (!FLOW_CSS) return;
+  let st = document.getElementById('flowAnim');
+  if (!st) { st = document.createElement('style'); st.id = 'flowAnim'; document.head.appendChild(st); }
+  const n = grad.length, frame = col => { const v = neonCalc(col).v; return FLOW_KEYS.map(k => k + ':' + v[k]).join(';'); };
+  let kf = '';
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < FLOW_SUB; j++)
+      kf += ((i + j / FLOW_SUB) / n * 100).toFixed(3) + '%{' + frame(mixHex(grad[i], grad[(i + 1) % n], smooth(j / FLOW_SUB))) + '}';
+  kf += '100%{' + frame(grad[0]) + '}';
+  const steps = Math.max(1, Math.round(FLOW_SEG * FLOW_FPS / FLOW_SUB));
+  const name = 'neonCycle' + grad.join('').replace(/#/g, '');   // a new name restarts the animation with the new colours
+  st.textContent = '@keyframes ' + name + '{' + kf + '}body[data-theme="n-flow"]{animation:' + name + ' ' + (n * FLOW_SEG) + 's steps(' + steps + ') infinite;animation-delay:'
+    + (-((Date.now() / 1000) % (n * FLOW_SEG))).toFixed(2) + 's}';   // in step with flowTick's clock
+}
+// colour of the moment (same curve as the CSS): the graphs under the cards use it; without CSS support it paints everything
+function flowTick() {
+  if (!isFlow()) return;
+  const n = grad.length, x = (Date.now() / (FLOW_SEG * 1000)) % n, i = Math.floor(x);
+  const r = neonCalc(window.PD_LITE ? grad[0] : mixHex(grad[i], grad[(i + 1) % n], smooth(x - i))); neonSpark = r.spark;
+  if (!FLOW_CSS || window.PD_LITE) { neonVars = r.v; paintNeon(); }   // lite: one still colour, the first of the gradient
+}
+flowCss();
+setInterval(flowTick, FLOW_CSS ? 1000 : 100);
+function applyGrad(list) {
+  if (!themeParam && Array.isArray(list) && Date.now() - themeSent > 4000 && list.join() !== grad.join()) { setGrad(list); renderGrad(); }
+}
+function renderGrad() {
+  const row = $('gradRow'); if (!row) return; row.innerHTML = '';
+  row.style.setProperty('--gr', [...grad, ...grad, grad[0]].join(', '));
+  const pv = document.createElement('div'); pv.className = 'prev'; row.appendChild(pv);
+  grad.forEach((col, k) => {
+    const b = document.createElement('button'); b.className = 'slot' + (k === gradSlot ? ' on' : ''); b.style.setProperty('--c', col);
+    b.title = col; b.onclick = ev => { ev.stopPropagation(); gradSlot = k; renderGrad(); };
+    row.appendChild(b);
+  });
+  const pm = (txt, ok, fn) => { if (!ok) return; const b = document.createElement('button'); b.className = 'pm'; b.textContent = txt;
+    b.onclick = ev => { ev.stopPropagation(); fn(); setGrad(grad); renderGrad(); saveTheme({ theme: 'n-flow', grad }); }; row.appendChild(b); };
+  pm('−', grad.length > 2, () => { grad.splice(gradSlot, 1); gradSlot = Math.min(gradSlot, grad.length - 1); });
+  pm('+', grad.length < 4, () => { grad.push(NEON_COLS.find(c => !grad.includes(c)) || '#ffffff'); gradSlot = grad.length - 1; });
+  const h = document.createElement('small'); h.textContent = T('Обери квадратик, потім колір нижче. Від 2 до 4 кольорів.', 'Pick a square, then a colour below. 2 to 4 colours.');
+  row.appendChild(h);
+}
+// ---------- New Year garland along the top edge (any theme; stored on the PC) ----------
+let garlandOn = false;
+function setGarland(on) {
+  garlandOn = !!on;
+  document.body.classList.toggle('garland', garlandOn);
+  if (window.PDGarland) { if (garlandOn) PDGarland.show('top'); else PDGarland.hide(); }
+  const b = document.querySelector('#themesList button.xmas'); if (b) b.classList.toggle('on', garlandOn);
+  requestAnimationFrame(drawSparks);
+}
+function applyGarland(v) { if (!themeParam && typeof v === 'boolean' && Date.now() - themeSent > 4000 && v !== garlandOn) setGarland(v); }
 function applyNeon(hex) { if (!neonParam && hex && Date.now() - themeSent > 4000 && hex !== neonCol) setNeon(hex); }
 function setTheme(k) {
   if (!THEMES.some(t => t[0] === k)) k = 'classic';
   if (document.body.dataset.theme === k) return;
   document.body.dataset.theme = k;
+  if (k === 'n-flow') flowTick(); else if (neonCol) { const r = neonCalc(neonCol); neonVars = r.v; neonSpark = r.spark; }
   paintNeon();
   document.querySelectorAll('#themesList button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
   requestAnimationFrame(drawSparks);
@@ -715,18 +861,30 @@ function renderThemes() {
     b.onclick = ev => { ev.stopPropagation(); setTheme(k); saveTheme({ theme: k }); };
     box.appendChild(b);
   }
+  const gb = document.createElement('button'); gb.className = 'xmas' + (garlandOn ? ' on' : ''); gb.textContent = '🎄 ' + T('Гірлянда', 'Garland');
+  gb.onclick = ev => { ev.stopPropagation(); setGarland(!garlandOn); saveTheme({ garland: garlandOn }); };
+  box.appendChild(gb);
   // neon colour: picking one also switches the panel to neon
   const cols = $('neonCols'); cols.innerHTML = '';
   for (const col of NEON_COLS) {
     const b = document.createElement('button'); b.dataset.c = col; b.style.setProperty('--c', col);
     b.title = col; b.classList.toggle('on', col === neonCol);
-    b.onclick = ev => { ev.stopPropagation(); setNeon(col); setTheme('n-pulse'); saveTheme({ theme: 'n-pulse', neon: col }); };
+    b.onclick = ev => {
+      ev.stopPropagation();
+      if (isFlow()) {             // gradient look: the colour goes into the chosen square, then the next square is chosen
+        grad[gradSlot] = col; gradSlot = (gradSlot + 1) % grad.length; setGrad(grad); renderGrad(); saveTheme({ theme: 'n-flow', grad });
+        return;
+      }
+      setNeon(col); setTheme('n-pulse'); saveTheme({ theme: 'n-pulse', neon: col });
+    };
     cols.appendChild(b);
   }
+  renderGrad();
 }
+setGrad(grad);
 if (neonParam) setNeon(neonParam);
 if (themeParam) setTheme(themeParam);
-const FACE_SKINS = [['orb', T('Кулька', 'Orb')], ['cloud', T('Хмаринка', 'Cloud')]];
+const FACE_SKINS = [['orb', T('Кулька', 'Orb')], ['cloud', T('Хмаринка', 'Cloud')], ['ny', T('Новорічна', 'New Year')]];
 function applyFaceSkin(k) {
   if (!k || Date.now() - faceSkinSent < 4000) return;
   faceSkin = k;
@@ -761,6 +919,17 @@ setInterval(tickIdleClock, 5000);
 function openModes() {
   renderThemes();
   const box = $('modesList'); box.innerHTML = '';
+  {   // lite mode: this phone only (localStorage), the page reloads to switch
+    const l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div');
+    cb.type = 'checkbox'; cb.checked = !!window.PD_LITE;
+    cb.onchange = () => { try { localStorage.setItem('lite', cb.checked ? '1' : '0'); } catch (e) {}
+      const u = new URL(location.href); u.searchParams.delete('lite'); location.replace(u.href); };
+    d.innerHTML = '<b></b><small></small>';
+    d.children[0].textContent = T('Lite-режим для слабких телефонів', 'Lite mode for weak phones');
+    d.children[1].textContent = T('Без світіння, розмиття й рухомих рамок: телефон менше гріється й не гальмує. Тільки на цьому пристрої.',
+      'No glow, blur or moving frames: the phone runs cooler and smoother. This device only.');
+    l.appendChild(cb); l.appendChild(d); box.appendChild(l);
+  }
   for (const [k, name, desc] of MODES) {
     const l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div');
     cb.type = 'checkbox'; cb.checked = features[k] !== false;
@@ -790,6 +959,7 @@ function openModes() {
   $('modes').classList.add('on');
 }
 $('gear').addEventListener('click', ev => { ev.stopPropagation(); openModes(); });
+$('mediaBtn').addEventListener('click', ev => { ev.stopPropagation(); location.href = '/panel?tab=media&lang=' + LANG; });
 $('modesDone').addEventListener('click', ev => { ev.stopPropagation(); $('modes').classList.remove('on'); });
 $('modes').addEventListener('click', ev => { ev.stopPropagation(); if (ev.target.id === 'modes') $('modes').classList.remove('on'); });
 
@@ -863,6 +1033,7 @@ function renderCardsEd() {
     box.appendChild(row);
   });
 }
+$('cs2Keys').addEventListener('click', ev => { ev.stopPropagation(); location.href = '/cs2?keys=1&lang=' + LANG; });
 $('panelOpen').addEventListener('click', ev => { ev.stopPropagation(); location.href = '/panel?lang=' + LANG; });
 $('cardsOpen').addEventListener('click', ev => { ev.stopPropagation(); $('modes').classList.remove('on'); renderCardsEd(); $('cardsEd').classList.add('on'); });
 $('cardsDone').addEventListener('click', ev => { ev.stopPropagation(); $('cardsEd').classList.remove('on'); });
@@ -874,10 +1045,12 @@ const HIST_N = 180, hist = { cpu: [], gpu: [], vram: [], ram: [], gpu_temp: [], 
 const SPARK_COL = { cpu: '#58a6ff', gpu: '#3fb950', vram: '#a371f7', ram: '#d29922', gpu_temp: '#ff7b54', down: '#58a6ff', up: '#a371f7' };
 const NEON_RED = { cpu: '#ff2a4a', gpu: '#ff5c7a', vram: '#ff8fa3', ram: '#ff3b30', gpu_temp: '#ff7b54', down: '#ff2a4a', up: '#ff8fa3' };
 const isNeon = () => (document.body.dataset.theme || '').startsWith('n-');
-const sparkCol = k => (isNeon() ? neonSpark || NEON_RED : SPARK_COL)[k];
+const sparkColBase = k => (isNeon() ? neonSpark || NEON_RED : SPARK_COL)[k];
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let histLast = 0;
 function histPush(row) {             // row: {cpu, gpu, ...}
-  for (const k in hist) { hist[k].push(row[k] == null ? null : +row[k]); if (hist[k].length > HIST_N) hist[k].shift(); }
+  // one point more than fits: it sits just left of the graph and slides in while the graph scrolls (see drawSparks)
+  for (const k in hist) { hist[k].push(row[k] == null ? null : +row[k]); if (hist[k].length > HIST_N + 1) hist[k].shift(); }
 }
 async function loadHistory() {
   try {
@@ -898,22 +1071,35 @@ function drawLine(g, W, H, arr, lo, hi, col, fill) {
     lastX = px;
   }
   if (!started) return;
-  if (isNeon()) { g.shadowColor = col; g.shadowBlur = 8 * (window.devicePixelRatio || 1); }
-  g.strokeStyle = col; g.lineWidth = 1.6 * (window.devicePixelRatio || 1); g.lineJoin = 'round'; g.stroke();
+  // neon gradient: the line runs through the chosen colours from left to right and stays put (no colour jumps every second)
+  const flow = col === 'flow', across = a => { const gr = g.createLinearGradient(0, 0, W, 0);
+    grad.forEach((c, i) => gr.addColorStop(grad.length > 1 ? i / (grad.length - 1) : 0, c + a)); return gr; };
+  if (isNeon()) { g.shadowColor = flow ? grad[Math.floor(grad.length / 2)] : col; g.shadowBlur = 8 * (window.devicePixelRatio || 1); }
+  g.strokeStyle = flow ? across('') : col; g.lineWidth = 1.6 * (window.devicePixelRatio || 1); g.lineJoin = 'round'; g.stroke();
   g.shadowBlur = 0;
   if (fill) {
     g.lineTo(lastX, H); g.lineTo(firstX, H); g.closePath();
-    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, col + '40'); gr.addColorStop(1, col + '05');
+    let gr;
+    if (flow) gr = across('30');
+    else { gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, col + '40'); gr.addColorStop(1, col + '05'); }
     g.fillStyle = gr; g.fill();
   }
 }
-function drawSparks() {
+// slide = a new point came in: the graph is drawn once, then moved one step to the left over the next second by the GPU
+// (CSS transform), so it scrolls smoothly instead of jumping every second
+function drawSparks(slide) {
   if ($('pc').classList.contains('hidden')) return;
+  const sparkCol = k => isFlow() ? 'flow' : sparkColBase(k);
   for (const c of document.querySelectorAll('.spark')) {
     const dpr = window.devicePixelRatio || 1, W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
     if (!W || !H) continue;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const g = c.getContext('2d'); g.clearRect(0, 0, W, H);
+    if (slide === true && !REDUCED_MOTION) {
+      c.style.transition = 'none'; c.style.transform = 'translateX(' + (c.clientWidth / (HIST_N - 1)).toFixed(2) + 'px)';
+      void c.offsetWidth;
+      c.style.transition = 'transform 1s linear'; c.style.transform = 'translateX(0)';
+    }
     const k = c.dataset.k, cc = c.parentNode.style.getPropertyValue('--cc');
     if (k === 'net') {
       const vals = hist.down.concat(hist.up).filter(v => v != null);
@@ -1054,7 +1240,7 @@ async function lRun(i, b, el) {
   if (DEMO || !window.PDPair) { lSay(T('Відкриваю на ПК: ', 'Opening on the PC: ') + b.name, 'ok'); return; }
   const j = await PDPair.post('/api/launch/run', { i });
   if (j && j.ok) lSay(T('Відкриваю на ПК: ', 'Opening on the PC: ') + b.name, 'ok');
-  else lSay(j && j.error === 'missing' ? T('«' + b.name + '» більше немає на ПК', '"' + b.name + '" is no longer on the PC')
+  else lSay(j && j.error === 'missing' ? T('«' + b.name + '» більше немає на ПК', '"' + b.name + '" is no longer on the PC', '„' + b.name + '” nie ma już na PC')
     : T('Не вдалося відкрити ', 'Could not open ') + b.name, 'bad');
 }
 async function lLoad() {
@@ -1085,9 +1271,9 @@ async function tick() {
   try {
     const s = DEMO ? demoState() : await (await fetch('/api/state', { cache: 'no-store' })).json();
     const pc = s.pc;
-    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme); if (window.PDPerm) PDPerm.update(s.perm || null); applyNeon(s.neon);
+    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme); if (window.PDPerm) PDPerm.update(s.perm || null); applyNeon(s.neon); applyGrad(s.grad); applyGarland(s.garland);
     handleFx(s); handleWotCard(s); handleBomb(s);
-    $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + (LANG === 'en' ? 'EN' : 'УКР') + '  ·  © 2026 bVd';
+    $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + PDLang.short(LANG) + '  ·  © 2026 bVd';
 
     $('cpu').textContent = Math.round(pc.cpu.load); bar('cpuBar', pc.cpu.load);
     $('cpuSub').textContent = pc.cpu.freq ? pc.cpu.freq + ' MHz' : ' ';
@@ -1120,7 +1306,10 @@ async function tick() {
     $('pc').classList.toggle('hidden', inDota || !features.pc);
     $('idle').classList.toggle('hidden', inDota || features.pc);
     $('dota').classList.toggle('hidden', !inDota);
-    drawSparks();
+    const pcShown = !inDota && features.pc, th = document.body.dataset.theme;
+    if (window.PDHud) { PDHud.show(pcShown && th === 'hud'); if (pcShown && th === 'hud') PDHud.render(s, hist); }
+    if (window.PDGlass) { PDGlass.show(pcShown && th === 'glass'); if (pcShown && th === 'glass') PDGlass.render(s, hist); }
+    drawSparks(true);
     if (inDota) {
       const d = s.dota;
       if (d.match_id !== base.match) { base.match = d.match_id; loadRosh(); }
@@ -1189,9 +1378,13 @@ function fxColor(e) { return FX_COL[e.kind] && e.kind !== 'multi' && e.kind !== 
 function playNextFx() {
   if (fxBusy || !fxQueue.length) return;
   const e = fxQueue.shift(); fxBusy = true; fxCur = e;
-  if (e.kind && (e.kind.startsWith('w_') || e.kind.startsWith('c_'))) {
+  if (e.kind && /^[wcl]_/.test(e.kind)) {
     // shot reactions are short; if several are waiting, skip the older ones (kills and results always play)
     if (WOT_SMALL.has(e.kind) && !e.demo && fxQueue.length >= 2) { fxBusy = false; return playNextFx(); }
+    if (window.LOL_SCENE_KINDS && LOL_SCENE_KINDS.has(e.kind)) return playLol(e, () => { fxBusy = false; playNextFx(); });
+    if (window.LOL_SLASH_KINDS && LOL_SLASH_KINDS.has(e.kind)) return playLolSlash(e, () => { fxBusy = false; playNextFx(); });
+    if (e.kind === 'c_hs' && window.playHeadshot) return playHeadshot(e, () => { fxBusy = false; playNextFx(); });
+    if ((e.kind === 'c_kill' || e.kind === 'c_multi') && window.playKillArt) return playKillArt(e, () => { fxBusy = false; playNextFx(); });
     if (e.kind === 'c_hs' || (e.kind === 'c_multi' && (e.level || 0) >= 5)) return playSkullShot(e, () => { fxBusy = false; playNextFx(); });
     if (SKULL_KINDS.has(e.kind)) return playSkull(e, () => { fxBusy = false; playNextFx(); });
     return playWot(e, () => { fxBusy = false; playNextFx(); });
@@ -1199,7 +1392,7 @@ function playNextFx() {
   const L = e.level || 1, dur = e.kind === 'death' ? 2.2 : 1.8 + L * 0.35;
   const fx = $('fx'), col = fxColor(e);
   fx.style.setProperty('--fxc', col); fx.style.setProperty('--fxd', dur + 's'); fx.style.setProperty('--fxl', L);
-  const title = (LANG === 'en' && e.title_en) || e.title, sub = (LANG === 'en' ? e.sub_en : e.sub) || '';
+  const title = fxTitle(e), sub = fxSub(e);
   $('fxTitle').textContent = title; $('fxSub').textContent = sub;
   fx.className = ''; void fx.offsetWidth;                       // restart CSS animations
   fx.className = 'on' + (title.startsWith('RAMPAGE') || title.includes('GODLIKE') ? ' rampage' : '') + (e.kind === 'death' ? ' death' : '');
@@ -1308,7 +1501,7 @@ function burst(e, col, dur) {
 // pen: the shell goes through the word and it shatters; ric: the shell glances off, the word barely cracks;
 // nopen: the shell smashes flat on it and drops; hit / block: a shell flies at you (cracked glass / armor flash);
 // kill: penetration + explosion; death, win, lose, draw: heavy end-of-life and end-of-battle titles.
-const WOT_SMALL = new Set(['w_pen', 'w_ric', 'w_nopen', 'w_hit', 'w_block', 'c_dmg', 'c_hurt', 'c_flash', 'c_burn']);
+const WOT_SMALL = new Set(['w_pen', 'w_ric', 'w_nopen', 'w_hit', 'w_block', 'c_dmg', 'c_hurt', 'c_flash', 'c_burn', 'l_assist']);
 const WOT_FX = {
   w_pen:   { dur: 1.8, col: '#ff9a2e', text: ['#fff4dc', '#ff9a2e'], edge: '#3d1800' },
   w_ric:   { dur: 1.5, col: '#ffd76a', text: ['#ffffff', '#93a1b0'], edge: '#151b22' },
@@ -1338,6 +1531,21 @@ const WOT_FX = {
   c_win:    { base: 'w_win', dur: 3.2, col: '#ffc93c', text: ['#fffbe6', '#ffae00'], edge: '#4a2c00' },
   c_lose:   { base: 'w_lose', dur: 3.0, col: '#d0443a', text: ['#eeeeee', '#8a2b20'], edge: '#000000' },
   c_draw:   { base: 'w_draw', dur: 2.4, col: '#c9d1d9', text: ['#ffffff', '#8b949e'], edge: '#000000' },
+  // League of Legends: hextech teal bolts and gold titles
+  l_kill:     { base: 'w_pen', dur: 1.7, col: '#0ac8b9', text: ['#f0e6d2', '#c8aa6e'], edge: '#010a13', shellW: 3.5, shellCol: '#7df9ff' },
+  l_first:    { base: 'w_kill', dur: 2.4, col: '#ff2a2a', text: ['#ffe4e1', '#ff2a2a'], edge: '#2a0000', shellW: 4, shellCol: '#ffd0c8' },
+  l_multi:    { base: 'w_kill', dur: 2.3, col: '#c8aa6e', text: ['#f0e6d2', '#c8aa6e'], edge: '#1e2328', shellW: 4, shellCol: '#7df9ff' },
+  l_streak:   { base: 'w_kill', dur: 2.3, col: '#a24dff', text: ['#f3e8ff', '#a24dff'], edge: '#14002a', shellW: 4, shellCol: '#e0c8ff' },
+  l_assist:   { base: 'w_nopen', dur: 1.2, col: '#0ac8b9', text: ['#ffffff', '#0ac8b9'], edge: '#010a13', shellW: 3 },
+  l_death:    { base: 'w_death', dur: 3.0, col: '#9aa4ae', text: ['#e6edf3', '#5c6670'], edge: '#000000' },
+  l_ace:      { base: 'w_win', dur: 2.6, col: '#c8aa6e', text: ['#f0e6d2', '#c8aa6e'], edge: '#1e2328' },
+  l_obj:      { base: 'w_pen', dur: 2.0, col: '#ff8a3d', text: ['#fff1e0', '#ff8a3d'], edge: '#2a1000', shellW: 4, shellCol: '#ffd27a' },
+  l_baron:    { base: 'w_win', dur: 3.0, col: '#a24dff', text: ['#f3e8ff', '#a24dff'], edge: '#14002a' },
+  l_objlost:  { base: 'w_nopen', dur: 1.5, col: '#9aa4ae', text: ['#ffffff', '#7d8792'], edge: '#151b22' },
+  l_tower:    { base: 'w_pen', dur: 1.5, col: '#0ac8b9', text: ['#f0e6d2', '#0ac8b9'], edge: '#010a13', shellW: 3, shellCol: '#7df9ff' },
+  l_towerlost:{ base: 'w_hit', dur: 1.4, col: '#d0443a', text: ['#eeeeee', '#d0443a'], edge: '#000000' },
+  l_win:      { base: 'w_win', dur: 3.2, col: '#c8aa6e', text: ['#f0e6d2', '#c8aa6e'], edge: '#1e2328' },
+  l_lose:     { base: 'w_lose', dur: 3.0, col: '#d0443a', text: ['#eeeeee', '#8a2b20'], edge: '#000000' },
 };
 const KILL_COL = { 1: ['#fff3b0', '#ff5a00'], 2: ['#e0f0ff', '#58a6ff'], 3: ['#f3e8ff', '#a371f7'],
                    4: ['#ffe8e6', '#ff2a2a'], 5: ['#fff3b0', '#ffb000'] };
@@ -1467,7 +1675,7 @@ function playWot(e, done) {
   const c = $('wfx'), dpr = Math.min(window.devicePixelRatio || 1, 1.5);
   const W = innerWidth, H = innerHeight; c.width = W * dpr; c.height = H * dpr; c.style.display = 'block';
   const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const title = (LANG === 'en' && e.title_en) || e.title, sub = (LANG === 'en' ? e.sub_en : e.sub) || '';
+  const title = fxTitle(e), sub = fxSub(e);
   const dur = spec.dur + (kind === 'w_kill' ? L * 0.25 : kind === 'flash' ? (L - 1) * 0.6 : 0);
   const T = wTitle(title, W, H, spec, kind === 'w_kill' ? KILL_COL[Math.min(5, L)] : null);
   const cx = W / 2, cy = H / 2 - (sub ? H * 0.04 : 0);
@@ -2051,7 +2259,7 @@ function makeSkull(T) {
 function playSkull(e, done) {
   const T = SKULL_TIERS[e.kind === 'c_multi' ? Math.max(2, Math.min(5, e.level || 2)) : e.kind === 'c_hs' ? 'hs' : 'kill'];
   T.spr = T.spr || makeSkull(T);
-  const label = ((LANG === 'en' && e.title_en) || e.title || '').toUpperCase().replace(/!$/, ''), sub = ((LANG === 'en' ? e.sub_en : e.sub) || '').toUpperCase();
+  const label = fxTitle(e).toUpperCase().replace(/!$/, ''), sub = fxSub(e).toUpperCase();
   const c = $('wfx'), DPR = Math.min(window.devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
   c.width = W * DPR; c.height = H * DPR; c.style.display = 'block';
   const g = c.getContext('2d'), u = Math.min(W, H) / 360;
@@ -2266,7 +2474,7 @@ function playSkullShot(e, done) {
   TIER.spr = TIER.spr || makeSkull(TIER);
   const dur = ace ? 3.9 : 2.5;
   const cx = W / 2, cy = H * (ace ? 0.4 : 0.38);
-  const title = ((LANG === 'en' && e.title_en) || e.title || '').toUpperCase(), sub = ((LANG === 'en' ? e.sub_en : e.sub) || '').toUpperCase();
+  const title = fxTitle(e).toUpperCase(), sub = fxSub(e).toUpperCase();
   const P = [], groups = [], skulls = [], shots = [], flashes = [], rings = [], ev = [];
   const at = (t, fn) => ev.push({ t, fn, done: false });
   let shake = { t: -1, amp: 0, len: 0 }, pull = null, big = null, bolts = [], boltT = -1;
@@ -2558,8 +2766,29 @@ if (new URLSearchParams(location.search).has('csfx')) {
   setTimeout(playNextFx, 600);
 }
 
+// preview: /?lolfx shows every League of Legends reaction (or /?lolfx=l_multi for one)
+if (new URLSearchParams(location.search).has('lolfx')) {
+  const only = new URLSearchParams(location.search).get('lolfx');
+  const demo = [['l_kill', T('ВБИВСТВО!', 'KILL!'), 'Ahri', 1], ['l_first', 'FIRST BLOOD!', T('перша кров матчу твоя · Zed', 'first blood is yours · Zed'), 4],
+    ['l_assist', T('ДОПОМОГА', 'ASSIST'), 'Lux', 1], ['l_multi', 'DOUBLE KILL', '', 2], ['l_multi', 'TRIPLE KILL', '', 3], ['l_multi', 'QUADRA KILL', '', 4],
+    ['l_multi', 'PENTAKILL!', T('5 вбивств поспіль', '5 kills in a row'), 5], ['l_streak', 'KILLING SPREE', T('серія: 3 вбивств', 'streak: 3 kills'), 2],
+    ['l_ace', 'ACE!', T('уся команда суперників загинула', 'the whole enemy team is down'), 4],
+    ['l_tower', T('ВЕЖУ ЗНИЩЕНО', 'TURRET DESTROYED'), '', 1], ['l_towerlost', T('ВТРАТИЛИ ВЕЖУ', 'TURRET LOST'), '', 1],
+    ['l_inhib', T('ІНГІБІТОР ЗНИЩЕНО', 'INHIBITOR DESTROYED'), '', 2], ['l_inhiblost', T('ВТРАТИЛИ ІНГІБІТОР', 'INHIBITOR LOST'), '', 1],
+    ['l_obj', 'INFERNAL DRAKE', T('Вогняний дракон', 'Infernal Drake'), 2, 'Fire'], ['l_obj', 'OCEAN DRAKE', T('Океанський дракон', 'Ocean Drake'), 2, 'Water'],
+    ['l_obj', 'MOUNTAIN DRAKE', T('Гірський дракон', 'Mountain Drake'), 2, 'Earth'], ['l_obj', 'CLOUD DRAKE', T('Хмарний дракон', 'Cloud Drake'), 2, 'Air'],
+    ['l_obj', 'HEXTECH DRAKE', T('Хекстековий дракон', 'Hextech Drake'), 2, 'Hextech'], ['l_obj', 'CHEMTECH DRAKE', T('Хемтековий дракон', 'Chemtech Drake'), 2, 'Chemtech'],
+    ['l_obj', T('ВКРАДЕНО!', 'STOLEN!'), T('Гірський дракон', 'Mountain Drake'), 2, 'Earth'], ['l_baron', 'ELDER DRAGON', T('Старійшина', 'Elder Dragon'), 4, 'Elder'],
+    ['l_baron', 'BARON NASHOR', T('Барон Нашор', 'Baron Nashor'), 4, 'baron'], ['l_obj', 'RIFT HERALD', T('Герольд', 'Rift Herald'), 2, 'herald'],
+    ['l_objlost', T('ВОРОГ УЗЯВ', 'ENEMY TOOK'), T('Океанський дракон', 'Ocean Drake'), 1, 'Water'], ['l_objlost', T('ВОРОГ УЗЯВ', 'ENEMY TOOK'), T('Барон Нашор', 'Baron Nashor'), 1, 'baron'],
+    ['l_death', T('ТЕБЕ ВБИЛИ', 'YOU DIED'), 'Darius', 1],
+    ['l_win', T('ПЕРЕМОГА!', 'VICTORY!'), '', 4], ['l_lose', T('ПОРАЗКА', 'DEFEAT'), '', 2]];
+  demo.filter(d => !only || d[0] === only || d[4] === only).forEach(d => fxQueue.push({ id: 0, kind: d[0], title: d[1], title_en: d[1], sub: d[2], sub_en: d[2], level: d[3], v: d[4], demo: true }));
+  setTimeout(playNextFx, 600);
+}
+
 // tap the status line to switch the language (the Android app sets it from its settings instead)
-$('status').addEventListener('click', () => { if (DEMO) return; location.search = '?lang=' + (LANG === 'en' ? 'uk' : 'en'); });
+$('status').addEventListener('click', () => { if (DEMO) return; location.search = '?lang=' + PDLang.LANGS[(PDLang.LANGS.indexOf(LANG) + 1) % PDLang.LANGS.length]; });
 
 // preview: open /?fxdemo to see every reaction once
 window.testFx = (title, kind = 'multi', level = 3, sub = '') => { fxQueue.push({ id: 0, title, kind, level, sub, title_en: title, sub_en: sub }); playNextFx(); };
@@ -2574,7 +2803,7 @@ let wotCardSeen = null;
 try { wotCardSeen = localStorage.getItem('wotCardSeen'); } catch (e) {}
 let wotCardPending = null, wotCardTimer = null;
 function handleWotCard(s) {
-  const c = s.wot_card;
+  const c = [s.wot_card, s.lol_card && Object.assign({ lol: true }, s.lol_card)].find(x => x && x.id !== wotCardSeen);
   if (!c || c.id === wotCardSeen) return;
   wotCardSeen = c.id; try { localStorage.setItem('wotCardSeen', c.id); } catch (e) {}
   if (s.now && s.now - c.t > 90) return;          // too old: the phone was off when it arrived
@@ -2587,6 +2816,7 @@ function showWotCardWhenFree() {
   const res = c.result === 'win' ? T('ПЕРЕМОГА', 'VICTORY') : c.result === 'lose' ? T('ПОРАЗКА', 'DEFEAT') : T('НІЧИЯ', 'DRAW');
   const n = v => (v || 0).toLocaleString(T('uk-UA', 'en-US'));
   const el = $('wotCard'); el.innerHTML = '';
+  if (c.lol) return showLolCard(c, el, col, res);
   const box = document.createElement('div'); box.className = 'wc'; box.style.setProperty('--wc', col);
   const head = document.createElement('div'); head.className = 'wcHead';
   [['wcRes', res], ['wcVeh', (c.tier ? ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI'][c.tier - 1] + ' · ' : '') + (c.vehicle || '')], ['wcMap', c.map || '']]
@@ -2605,6 +2835,32 @@ function showWotCardWhenFree() {
         [T('непробиттів', 'no pen'), Math.max(0, (c.directHits || 0) - (c.piercings || 0))]]);
   line([[T('По тобі: влучань', 'Hits on you'), c.directHitsReceived || 0], [T('пробили', 'pens'), c.piercingsReceived || 0],
         [T('непробиття й рикошети', 'no pen & ricochets'), c.noDamageDirectHitsReceived || 0]]);
+  el.appendChild(box);
+  el.classList.add('on');
+  clearTimeout(wotCardTimer); wotCardTimer = setTimeout(() => el.classList.remove('on'), 15000);
+}
+function showLolCard(c, el, col, res) {
+  const box = document.createElement('div'); box.className = 'wc'; box.style.setProperty('--wc', col);
+  const head = document.createElement('div'); head.className = 'wcHead';
+  const mm = Math.floor((c.duration || 0) / 60), ss = String((c.duration || 0) % 60).padStart(2, '0');
+  const mode = ({ CLASSIC: T('Ущелина', "Summoner's Rift"), ARAM: 'ARAM', CHERRY: T('Арена', 'Arena'), PRACTICETOOL: T('Тренування', 'Practice') })[c.mode] || (/^TUTORIAL/.test(c.mode || '') ? T('Навчання', 'Tutorial') : c.mode) || '';
+  [['wcRes', res], ['wcVeh', (c.champion || '') + (c.level ? T(' · рів. ', ' · lvl ') + c.level : '')], ['wcMap', mode + ' · ' + mm + ':' + ss]]
+    .forEach(([cls, txt]) => { const d = document.createElement('div'); d.className = cls; d.textContent = txt; head.appendChild(d); });
+  box.appendChild(head);
+  const kda = ((c.kills || 0) + (c.assists || 0)) / Math.max(1, c.deaths || 0);
+  const grid = document.createElement('div'); grid.className = 'wcGrid';
+  [['K/D/A', (c.kills || 0) + '/' + (c.deaths || 0) + '/' + (c.assists || 0)], ['KDA', kda.toFixed(2)],
+   [T('Міньйони', 'CS'), c.cs || 0], [T('Мін./хв', 'CS/min'), c.csMin || 0], [T('Участь у вбивствах', 'Kill participation'), c.kp == null ? '–' : c.kp + '%'],
+   [T('Огляд', 'Vision'), c.ward || 0]]
+    .forEach(([l, v]) => { const d = document.createElement('div'); d.className = 'wcCell';
+      d.innerHTML = '<div class="l"></div><div class="v"></div>'; d.children[0].textContent = l; d.children[1].textContent = v; grid.appendChild(d); });
+  box.appendChild(grid);
+  if ((c.multi || 0) >= 2) {
+    const d = document.createElement('div'); d.className = 'wcLine';
+    const sp = document.createElement('span'); sp.textContent = T('Найкраще: ', 'Best: ');
+    const b = document.createElement('b'); b.textContent = ({ 2: 'DOUBLE KILL', 3: 'TRIPLE KILL', 4: 'QUADRA KILL' })[c.multi] || 'PENTAKILL';
+    d.appendChild(sp); d.appendChild(b); box.appendChild(d);
+  }
   el.appendChild(box);
   el.classList.add('on');
   clearTimeout(wotCardTimer); wotCardTimer = setTimeout(() => el.classList.remove('on'), 15000);
