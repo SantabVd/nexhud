@@ -222,6 +222,7 @@
     .hexfield, .ember, .copy, .monitor, .phone { transform:none !important; }
     .hit.on { animation:none; }
   }
+  [hidden] { display:none !important; }
   .plans { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:-12px 0 14px; }
   .plan { padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); font-size:14px; line-height:1.5; color:#9aa4b2; }
   .plan b { display:block; color:#e6edf3; font-size:15px; margin-bottom:4px; }
@@ -360,6 +361,7 @@
           <div class="ctas">
             <a class="btn gold" id="dlWin" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-en="Download for Windows · 22 MB">Завантажити для Windows · 22 МБ</span></a>
             <a class="btn line" id="dlApk" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 8.5h9.6v8.2c0 .7-.6 1.3-1.3 1.3H14v2.6a1.2 1.2 0 0 1-2.4 0V18h-1.2v2.6a1.2 1.2 0 0 1-2.4 0V18h-.5c-.7 0-1.3-.6-1.3-1.3zM5 8.6a1.2 1.2 0 0 1 2.4 0v5a1.2 1.2 0 0 1-2.4 0zm13.6 0a1.2 1.2 0 0 1 2.4 0v5a1.2 1.2 0 0 1-2.4 0zM8.6 3.2l-.9-1.4.4-.3 1 1.5a6 6 0 0 1 5.8 0l1-1.5.4.3-.9 1.4a5 5 0 0 1 2.4 4.4H6.2a5 5 0 0 1 2.4-4.4zM10 5.4a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2zm4 0a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2z"/></svg><span data-en="Android app (APK)">Застосунок для Android (APK)</span></a>
+            <a class="btn line" id="buyPro" href="#" target="_blank" rel="noopener" hidden><span id="buyText" data-en="Buy Pro">Купити Pro</span></a>
           </div>
           <div class="note" data-en-html="&lt;b&gt;Windows or Android may warn about a new program.&lt;/b&gt; That is normal for a program without a paid signature. &lt;a href=&quot;#install&quot;&gt;How to install, step by step&lt;/a&gt;.">
             <b>Windows чи Android можуть попередити про нову програму.</b> Для програми без платного підпису це нормально. <a href="#install">Як встановити, крок за кроком</a>.</div>
@@ -484,6 +486,13 @@ if (DONATE_URL) donateBtn.href = DONATE_URL;
 else { donateBtn.setAttribute('aria-disabled', 'true'); donateBtn.removeAttribute('href'); document.getElementById('donateText').textContent = T('Посилання скоро з\'явиться', 'Link coming soon'); }
 document.getElementById('dlWinTop').href = DOWNLOAD_WIN;
 for (const id of ['dlWin', 'dlWinTop', 'dlApk']) document.getElementById(id).setAttribute('download', '');
+// the shop: download/shop.json (empty buy_url = no button; the program reads the same file)
+fetch('download/shop.json', { cache: 'no-store' }).then(r => r.json()).then(shop => {
+  if (!shop.buy_url || !/^https:\/\//.test(shop.buy_url)) return;
+  const b = document.getElementById('buyPro');
+  b.href = shop.buy_url; b.hidden = false;
+  document.getElementById('buyText').textContent = T('Купити Pro', 'Buy Pro') + (shop.price ? ' · ' + shop.price : '');
+}).catch(() => {});
 
 // ---------- the two phones run the real dashboard in its offline demo mode ----------
 const dashUrl = 'demo/dashboard.html?demo&lang=' + LANG;
