@@ -1,7 +1,8 @@
 /* Claude Code asks for permission: a card with "Allow" / "Deny" on the phone.
  *   PDPerm.update(perm)   perm from /api/face or /api/state (null hides the card)
  * Answers go through PDPair.post (pair-ui.js), so only a paired phone (or the PC) can answer;
- * an unpaired phone gets the pairing dialog first. If nobody answers, Claude Code asks at the PC. */
+ * an unpaired phone gets the pairing dialog first. Claude Code asks at the PC at the same time: the first answer wins.
+ * perm.pc = only the PC can answer now: the card says so, without buttons (a tap hides it). */
 (function () {
   const T = (uk, e, p) => window.PDLang ? PDLang.pick(PDLang.current(), uk, e, p) : ((document.documentElement.lang || '').startsWith('en') ? e : uk);   // the page sets lang later
   const css = `
@@ -33,8 +34,9 @@
   #pdPerm.done .pb, #pdPerm.done .bar { display:none; }
   #pdPerm .ok { display:none; text-align:center; font-weight:800; font-size:18px; padding:12px 0 4px; }
   #pdPerm.done .ok { display:block; }
+  #pdPerm.pc .pb, #pdPerm.pc .bar, #pdPerm.ask .pt { display:none; }   /* only the PC can answer: no buttons */
   @keyframes pdPermBlink { 50% { opacity:.3; } }`;
-  let box = null, cur = null, answered = null, total = 60;
+  let box = null, cur = null, answered = null, closed = null, total = 60;
 
   function build() {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -47,6 +49,7 @@
     box.querySelector('.yes').textContent = T('Дозволити', 'Allow');
     box.querySelector('.no').onclick = () => answer('deny');
     box.querySelector('.yes').onclick = () => answer('allow');
+    box.onclick = () => { if (cur && cur.pc) { closed = cur.id; hide(); } };   // "waits at the PC" can be tapped away
     document.body.appendChild(box);
   }
 
@@ -72,8 +75,13 @@
   function hide() { if (box) box.classList.remove('on', 'done'); document.body.classList.remove('pdPermOn'); cur = null; }
 
   function update(p) {
+    if (p && p.pc && p.id === closed) p = null;
     if (!p) { if (box && cur && !box.classList.contains('done')) hide(); return; }   // "done" hides itself
     if (!box) build();
+    if (p.pc && cur && !cur.pc && box.classList.contains('done')) return;   // "Allowed" is still on screen
+    box.classList.toggle('pc', !!p.pc); box.classList.toggle('ask', !!p.question);
+    box.querySelector('.ph span').textContent = !p.pc ? T('Claude просить дозволу', 'Claude asks for permission')
+      : p.question ? T('Claude має запитання', 'Claude has a question', 'Claude ma pytanie') : T('Claude чекає на ПК', 'Claude waits at the PC', 'Claude czeka na PC');
     if (!cur || cur.id !== p.id) {
       answered = null; total = Math.max(p.left, 1);
       box.classList.remove('done');
@@ -84,7 +92,7 @@
     box.querySelector('.pt').textContent = p.tool;
     box.querySelector('pre').textContent = p.text || '';
     box.querySelector('.bar b').style.width = Math.round(100 * p.left / total) + '%';
-    box.querySelector('.pf').textContent = T('ще ' + p.left + ' с, потім Claude спитає на ПК', p.left + ' s left, then Claude asks at the PC', 'jeszcze ' + p.left + ' s, potem Claude zapyta na PC');
+    box.querySelector('.pf').textContent = p.pc ? T('Відповісти можна на ПК', 'Answer at the PC', 'Odpowiedz na PC') : p.left > 90 ? T('Відповісти можна тут або на ПК', 'Answer here or at the PC', 'Odpowiedz tutaj lub na PC') : T('тут ще ' + p.left + ' с, далі лише на ПК', p.left + ' s left here, then only at the PC', 'tutaj jeszcze ' + p.left + ' s, potem tylko na PC');
     box.classList.add('on'); document.body.classList.add('pdPermOn');
   }
 

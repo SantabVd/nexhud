@@ -25,7 +25,7 @@ function demoState() {
   const h = new Date().getHours();
   return {
     mode: 'pc', features: { pc: true, dota: true, wot: true, cs2: true, lol: true, face: true }, fx: [], fx_boot: 1, now: Date.now() / 1000,
-    bomb_left: bomb, bomb_kit: demoSt.kit,
+    bomb_left: bomb, bomb_kit: demoSt.kit, bomb_who: demoSt.who,
     pc: {
       cpu: { load: Math.round(cpu), temp: Math.round(58 + cpu / 6), freq: 4700 + Math.round(rnd(200)) },
       ram: { used: +(ram / 100 * 32).toFixed(1), total: 32, percent: +ram.toFixed(1) },
@@ -46,7 +46,7 @@ if (DEMO) addEventListener('message', ev => {
     fxQueue.push({ id: 0, kind: m.kind, title: m.title, title_en: m.title, sub: m.sub || '', sub_en: m.sub || '', level: m.level || 1, v: m.v, demo: true });
     playNextFx();
   } else if (m.type === 'bomb') {
-    demoSt.bombEnd = performance.now() / 1000 + (m.left || 40); demoSt.kit = !!m.kit; tick();
+    demoSt.bombEnd = performance.now() / 1000 + (m.left || 40); demoSt.kit = !!m.kit; demoSt.who = m.who || (m.kit ? 'kit' : 'nokit'); tick();
   }
 });
 
@@ -205,18 +205,28 @@ $('weather').addEventListener('click', e => {
 
 
 // ---------- CS2 bomb countdown (from /api/state bomb_left; counts down locally between updates) ----------
-let bombEnd = null, bombBeepAt = 0, bombRaf = 0, bombKit = false, bombBigAt = null;
+let bombEnd = null, bombBeepAt = 0, bombRaf = 0, bombKit = false, bombWho = '', bombBigAt = null, bombTest = false;
 function handleBomb(s) {
-  const left = s.bomb_left; bombKit = !!s.bomb_kit;
-  if (left == null) { bombEnd = null; return; }
+  if (bombTest) return;                                                     // the /?csbomb preview runs its own clock
+  const left = s.bomb_left; bombKit = !!s.bomb_kit; bombWho = s.bomb_who || (bombKit ? 'kit' : '');
+  if (left == null) { if (bombEnd !== null) window.bombWas = { left: bombEnd - performance.now() / 1000, at: performance.now() / 1000 }; bombEnd = null; return; }
   const end = performance.now() / 1000 + left;
   if (bombEnd === null || Math.abs(end - bombEnd) > 0.6) bombEnd = end;     // keep the local clock unless it drifted
   if (!bombRaf) bombRaf = requestAnimationFrame(bombFrame);
 }
 function bombFrame() {
   const box = $('bomb'), glow = $('bombGlow'), dim = $('bombDim');
-  if (bombEnd === null) { box.style.display = 'none'; glow.style.display = 'none'; dim.style.display = 'none'; box.classList.remove('big'); bombRaf = 0; return; }
+  if (bombEnd === null) { box.style.display = 'none'; glow.style.display = 'none'; dim.style.display = 'none'; box.classList.remove('big'); bombRaf = 0; if (window.PDBomb3D) PDBomb3D.countOff(); return; }
   const now = performance.now() / 1000, left = Math.max(0, bombEnd - now), big = left < 15;
+  // the red light and the screen edge blink faster and faster, like the real C4 (no sound)
+  const gap = left < 2 ? 0.12 : left < 5 ? 0.25 : left < 10 ? 0.5 : 1.0;
+  if (left > 0 && now >= bombBeepAt) bombBeepAt = now + gap;
+  const k = Math.max(0, 1 - (now - (bombBeepAt - gap)) / Math.min(0.3, gap));
+  if (window.PDBomb3D && PDBomb3D.count(left, now, bombWho, k)) {          // the 3D countdown (bomb3d.js); the box below is for phones without WebGL
+    box.style.display = 'none'; dim.style.display = 'none'; glow.style.display = left < 20 ? 'block' : 'none'; glow.style.opacity = (left < 5 ? 1 : left < 10 ? .75 : .35) * k;
+    if (left <= 0 && now - bombEnd > 1.5) bombEnd = null;
+    bombRaf = requestAnimationFrame(bombFrame); return;
+  }
   box.style.display = 'block'; glow.style.display = 'block'; dim.style.display = 'block';
   if (big && bombBigAt === null) bombBigAt = now; else if (!big) bombBigAt = null;
   box.classList.toggle('big', big); dim.style.opacity = big ? 1 : 0;
@@ -224,13 +234,9 @@ function bombFrame() {
   box.querySelector('.bt').innerHTML = (left >= 10 ? sec : '0' + sec) + '<small>.' + tenth + '</small>';
   box.querySelector('.bar i').style.transform = 'scaleX(' + Math.min(1, left / 40) + ')';
   box.querySelector('.bn').textContent = left <= 0 ? '' : left < 5 ? T('ТІКАЙ!', 'RUN!')
-    : left < 10 ? (bombKit ? T('з кусачками ще встигнеш!', 'you can still make it with your kit!') : T('без кусачок уже не встигнути', 'too late without a kit'))
-    : bombKit ? T('кусачки є: 5 с на розмінування', 'kit: 5 s to defuse') : '';
+    : left < 10 ? (bombKit ? T('зі щипцями ще встигнеш!', 'you can still make it with your kit!') : T('без щипців уже не встигнути', 'too late without a kit'))
+    : bombKit ? T('щипці є: 5 с на розмінування', 'kit: 5 s to defuse') : '';
   box.classList.toggle('hot', left < 10);
-  // the red light and the screen edge blink faster and faster, like the real C4 (no sound)
-  const gap = left < 2 ? 0.12 : left < 5 ? 0.25 : left < 10 ? 0.5 : 1.0;
-  if (left > 0 && now >= bombBeepAt) bombBeepAt = now + gap;
-  const k = Math.max(0, 1 - (now - (bombBeepAt - gap)) / Math.min(0.3, gap));
   box.querySelector('.led').style.opacity = 0.25 + 0.75 * k;
   glow.style.opacity = (left < 5 ? 1 : big ? 0.75 : 0.25) * k;
   // last 15 s: the timer throbs with every beep (harder near the end) and shakes in the last 5 s
@@ -265,7 +271,7 @@ const MODES = [
   ['face', T('Личко Claude', 'Claude face'), T('Анімоване личко, коли Claude працює', 'The animated face while Claude works')],
 ];
 let features = { pc: true, dota: true, wot: true, cs2: true, lol: true, face: true };
-let faceSkin = 'orb', faceSkinSent = 0;
+let faceSkin = '3d', faceSkinSent = 0;
 // ---------- panel look (theme): stored on the PC; ?theme= previews one without saving ----------
 const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Неон', 'Neon')], ['n-flow', T('Неон-градієнт', 'Neon gradient')], ['hud', T('Кібер-HUD', 'Cyber HUD')], ['glass', T('Віджети', 'Widgets')]];
 // these two looks draw the whole PC screen by themselves (static/hud.js, static/glass.js)
@@ -425,7 +431,7 @@ function renderThemes() {
 setGrad(grad);
 if (neonParam) setNeon(neonParam);
 if (themeParam) setTheme(themeParam);
-const FACE_SKINS = [['orb', T('Кулька', 'Orb')], ['cloud', T('Хмаринка', 'Cloud')], ['ny', T('Новорічна', 'New Year')]];
+const FACE_SKINS = [['3d', T('Кулька', 'Orb')], ['cloud3d', T('Хмарка', 'Cloud')]];   // all 3D; in Lite mode the face page shows its flat 2D face by itself
 function applyFaceSkin(k) {
   if (!k || Date.now() - faceSkinSent < 4000) return;
   faceSkin = k;
@@ -467,8 +473,8 @@ function openModes() {
       const u = new URL(location.href); u.searchParams.delete('lite'); location.replace(u.href); };
     d.innerHTML = '<b></b><small></small>';
     d.children[0].textContent = T('Lite-режим для слабких телефонів', 'Lite mode for weak phones');
-    d.children[1].textContent = T('Без світіння, розмиття й рухомих рамок: телефон менше гріється й не гальмує. Тільки на цьому пристрої.',
-      'No glow, blur or moving frames: the phone runs cooler and smoother. This device only.');
+    d.children[1].textContent = T('Без світіння, розмиття й рухомих рамок, личко Claude просте 2D: телефон менше гріється й не гальмує. Тільки на цьому пристрої.',
+      'No glow, blur or moving frames, and a simple 2D Claude face: the phone runs cooler and smoother. This device only.');
     l.appendChild(cb); l.appendChild(d); box.appendChild(l);
   }
   for (const [k, name, desc] of MODES) {
@@ -484,7 +490,7 @@ function openModes() {
     };
     d.innerHTML = '<b></b><small></small>'; d.children[0].textContent = name + (locked ? '  🔒 Pro' : ''); d.children[1].textContent = desc;
     l.appendChild(cb); l.appendChild(d); box.appendChild(l);
-    if (k === 'face' && !locked) {   // how the face looks (the face page picks it up from the PC)
+    if (k === 'face' && !locked && !window.PD_LITE) {   // how the face looks (the face page picks it up from the PC)
       const row = document.createElement('div'); row.className = 'skins';
       for (const [sk, sname] of FACE_SKINS) {
         const b = document.createElement('button'); b.dataset.k = sk; b.textContent = sname;
@@ -811,13 +817,28 @@ if (DEMO) { for (let i = 0; i < HIST_N; i++) { demoSt.t0 -= 1000; const d = demo
   demoSt.t0 = performance.now(); }
 else loadHistory();
 
+// A newer NexHUD for the PC is on the site: a bar the user can put away (until the next version). Not during a match.
+// The download button only on the PC itself: on a phone there is nothing to do with the installer.
+function showUpdate(u, game) {
+  const bar = $('updBar'); let hid = ''; try { hid = localStorage.getItem('updHid') || ''; } catch (e) {}
+  const on = !!(u && u.date) && !game && hid !== u.date; bar.classList.toggle('on', on); if (!on) return;
+  const here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), a = bar.querySelector('a');
+  bar.querySelector('b').textContent = T('Вийшла нова версія NexHUD для ПК', 'A new NexHUD for the PC is out');
+  bar.querySelector('small').textContent = here ? T('Завантажте й запустіть: налаштування збережуться.', 'Download and run it: your settings will stay.')
+    : T('На ПК: правою кнопкою на значок NexHUD біля годинника → «Є нова версія».', 'On the PC: right-click the NexHUD icon by the clock → “New version”.');
+  if (here && /^https:\/\//.test(u.url || '')) a.href = u.url; else a.removeAttribute('href');
+  a.textContent = T('Оновити', 'Update');
+  const b = bar.querySelector('button'); b.textContent = here ? T('Пізніше', 'Later') : T('Зрозуміло', 'Got it');
+  b.onclick = ev => { ev.stopPropagation(); try { localStorage.setItem('updHid', u.date); } catch (e) {} bar.classList.remove('on'); };
+}
+
 async function tick() {
   try {
     const s = DEMO ? demoState() : await (await fetch('/api/state', { cache: 'no-store' })).json();
     const pc = s.pc;
     if (s.license) { LIC = s.license; const lb = $('licOpen'); if (lb) lb.textContent = licText(); }
     applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme); if (window.PDPerm) PDPerm.update(s.perm || null); applyNeon(s.neon); applyGrad(s.grad); applyGarland(s.garland);
-    handleFx(s); handleWotCard(s); handleBomb(s);
+    showUpdate(DEMO ? null : s.update, s.game); handleFx(s); handleWotCard(s); handleBomb(s);
     $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + PDLang.short(LANG) + '  ·  © 2026 bVd'
       + (LIC.mode === 'trial' && LIC.days_left <= 5 ? T('  ·  пробний Pro: днів — ', '  ·  Pro trial: days left — ') + LIC.days_left : '')
       + (s.update ? T('  ·  ⬆ є нова версія NexHUD для ПК', '  ·  ⬆ a new NexHUD for the PC is out') : '');
@@ -930,6 +951,8 @@ function playNextFx() {
     if (WOT_SMALL.has(e.kind) && !e.demo && fxQueue.length >= 2) { fxBusy = false; return playNextFx(); }
     if (window.LOL_SCENE_KINDS && LOL_SCENE_KINDS.has(e.kind)) return playLol(e, () => { fxBusy = false; playNextFx(); });
     if (window.LOL_SLASH_KINDS && LOL_SLASH_KINDS.has(e.kind)) return playLolSlash(e, () => { fxBusy = false; playNextFx(); });
+    if (window.PDBomb3D && PDBomb3D.can(e)) return PDBomb3D.play(e, () => { fxBusy = false; playNextFx(); });
+    if (window.PDTank3D && PDTank3D.can(e)) return PDTank3D.play(e, () => { fxBusy = false; playNextFx(); });
     if (e.kind === 'c_hs' && window.playHeadshot) return playHeadshot(e, () => { fxBusy = false; playNextFx(); });
     if ((e.kind === 'c_kill' || e.kind === 'c_multi') && window.playKillArt) return playKillArt(e, () => { fxBusy = false; playNextFx(); });
     if (e.kind === 'c_hs' || (e.kind === 'c_multi' && (e.level || 0) >= 5)) return playSkullShot(e, () => { fxBusy = false; playNextFx(); });
@@ -1485,8 +1508,8 @@ function playWot(e, done) {
     const endK = Math.min(1, Math.max(0, (dur - t) / 0.35));            // everything fades over the last 0.35 s
 
     // dim the dashboard behind (darker and greyer when you die)
-    const dimMax = kind === 'w_death' ? 0.78 : WOT_SMALL.has(e.kind) ? 0.5 : 0.66;
-    g.globalAlpha = dimMax * Math.min(1, t / 0.12) * endK; g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H);
+    // (not for Counter-Strike and World of Tanks: those play on the dashboard itself)
+    if (!/^[wc]_/.test(e.kind)) { const dimMax = kind === 'w_death' ? 0.78 : WOT_SMALL.has(e.kind) ? 0.5 : 0.66; g.globalAlpha = dimMax * Math.min(1, t / 0.12) * endK; g.fillStyle = '#05070a'; g.fillRect(0, 0, W, H); }
     if (st.white) {                                                      // flashbang whiteout
       const wk = t < st.white.hold ? 1 : Math.max(0, 1 - (t - st.white.hold) / st.white.fade);
       g.globalAlpha = Math.min(1, t / 0.05) * wk * wk * endK; g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
@@ -1758,8 +1781,11 @@ if (new URLSearchParams(location.search).has('wotfx')) {
     ['w_kill', 'DOUBLE KILL', T('2 фраги', '2 frags'), 2], ['w_kill', 'RAMPAGE!', T('5 фрагів', '5 frags'), 5],
     ['w_death', T('ТЕБЕ ЗНИЩЕНО', 'YOU WERE DESTROYED'), 'E 100', 1], ['w_win', T('ПЕРЕМОГА!', 'VICTORY!'), '', 4],
     ['w_lose', T('ПОРАЗКА', 'DEFEAT'), '', 2], ['w_draw', T('НІЧИЯ', 'DRAW'), '', 1]];
-  demo.filter(d => !only || d[0] === only).forEach(d => fxQueue.push({ id: 0, kind: d[0], title: d[1], title_en: d[1], sub: d[2], sub_en: d[2], level: d[3], demo: true }));
-  setTimeout(playNextFx, 600);
+  // queued only once the 3D tank is loaded: the page starts the queue by itself on every update, and tank3d.js comes after this file
+  window.addEventListener('load', () => Promise.resolve(window.PDTank3D && PDTank3D.ready).then(() => {
+    demo.filter(d => !only || d[0] === only).forEach(d => fxQueue.push({ id: 0, kind: d[0], title: d[1], title_en: d[1], sub: d[2], sub_en: d[2], level: d[3], demo: true }));
+    if (!fxBusy) playNextFx();
+  }));
 }
 
 // ---------- Counter-Strike 2 kills: neon crosshair style ----------
@@ -1886,7 +1912,6 @@ function playSkull(e, done) {
   function draw(t, dt) {
     const fadeStart = dur - 380, A = t > fadeStart ? 1 - eOutC((t - fadeStart) / 380) : 1;
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-    g.globalAlpha = .92 * sClamp(t / 150) * A; g.fillStyle = '#020305'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
     let sx = 0, sy = 0;                                                    // a short shake on the flash
     for (const tb of [tB, tB2]) if (tb !== null && t > tb && t < tb + 260) { const k = Math.pow(1 - (t - tb) / 260, 2) * (T.ace ? 14 : 8) * u; sx += (Math.random() - .5) * k; sy += (Math.random() - .5) * k; }
     g.save(); g.translate(sx, sy);
@@ -2139,7 +2164,6 @@ function playSkullShot(e, done) {
     for (const x of ev) if (!x.done && t >= x.t) { x.done = true; x.fn(x.t); }
     const endK = Math.min(1, Math.max(0, (dur - t) / .4));
     g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-    g.globalAlpha = .9 * Math.min(1, t / .15) * endK; g.fillStyle = '#030405'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
     let sx = 0, sy = 0;
     if (shake.t >= 0 && t > shake.t && t < shake.t + shake.len) { const k = 1 - (t - shake.t) / shake.len, a = shake.amp * k * k; sx = wr(-a, a); sy = wr(-a, a); }
     g.translate(sx, sy);
@@ -2311,6 +2335,22 @@ if (new URLSearchParams(location.search).has('csfx')) {
     ['c_lose', T('ПОРАЗКА', 'DEFEAT'), '10 : 13', 2], ['c_draw', T('НІЧИЯ', 'DRAW'), '12 : 12', 1]];
   demo.filter(d => !only || d[0] === only).forEach(d => fxQueue.push({ id: 0, kind: d[0], title: d[1], title_en: d[1], sub: d[2], sub_en: d[2], level: d[3], demo: true }));
   setTimeout(playNextFx, 600);
+}
+
+// preview: /?csbomb plays a whole bomb: plant, countdown, explosion. /?csbomb=kit|nokit|t says who I am, &left=22 starts later (without the plant), &defuse=6 defuses it then
+if (new URLSearchParams(location.search).has('csbomb')) {
+  const q = new URLSearchParams(location.search), from = parseFloat(q.get('left') || 0), stop = parseFloat(q.get('defuse') || 0);
+  const fx = (kind, uk, en, sub, sub_en) => { fxQueue.push({ id: 0, kind, title: uk, title_en: en, sub, sub_en, level: 2, demo: true }); playNextFx(); };
+  Promise.race([window.PDBomb3D ? PDBomb3D.ready : 0, new Promise(ok => setTimeout(ok, 8000))]).then(() => {
+    bombTest = true; bombWho = q.get('csbomb') || 'nokit'; bombKit = bombWho === 'kit'; bombEnd = performance.now() / 1000 + (from || 40);
+    if (!from) fx('c_bomb', 'БОМБУ ЗАКЛАДЕНО', 'BOMB PLANTED', '40 секунд', '40 seconds');
+    bombRaf = requestAnimationFrame(bombFrame);
+    (function wait() {
+      const v = bombEnd - performance.now() / 1000; if (v > stop) return requestAnimationFrame(wait);
+      if (stop) fx('c_defuse', 'РОЗМІНОВАНО', 'BOMB DEFUSED', '', ''); else fx('c_boom', 'ВИБУХ!', 'BOOM!', '', '');
+      window.bombWas = { left: Math.max(0, v), at: performance.now() / 1000 }; bombEnd = null; bombTest = false;
+    })();
+  });
 }
 
 // preview: /?lolfx shows every League of Legends reaction (or /?lolfx=l_multi for one)

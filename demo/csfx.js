@@ -155,7 +155,6 @@
     function draw(t, dt) {
       const endK = sClamp((dur - t) / .45);
       g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, W, H);
-      g.globalAlpha = .92 * sClamp(t / .15) * endK; g.fillStyle = '#030202'; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
       for (const s of skulls) {
         if (t >= s.hit && s.fired < 1) {
           s.fired = 1; shake = { t, amp: (many ? 6 : 8) * u, len: .28 }; punch = t; flare = t;
