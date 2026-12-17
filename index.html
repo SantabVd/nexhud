@@ -162,6 +162,15 @@
   .req { margin:0; padding:0; list-style:none; display:grid; gap:12px; }
   .req li { padding-left:26px; position:relative; color:#cfc8b8; }
   .req li::before { content:""; position:absolute; left:0; top:.55em; width:12px; height:13px; background:var(--gold-mid); clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+  .beta { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0, 6fr) minmax(0, 5fr); gap:56px; padding-top:44px; border-top:1px solid #3a3326; scroll-margin-top:90px; }
+  .beta h3 { font:700 26px/1.2 var(--display); margin:0 0 12px; }
+  .beta p { margin:0 0 24px; color:#bdb6a6; }
+  .beta .hint2 { margin-top:14px; font-size:14px; color:var(--mute); }
+  .beta .hint2 a { color:var(--bone); }
+  .beta ol { margin:0; padding:0; list-style:none; counter-reset:b; display:grid; gap:18px; }
+  .beta li { counter-increment:b; position:relative; padding-left:40px; font-size:15px; color:#bdb6a6; }
+  .beta li::before { content:counter(b); position:absolute; left:0; top:1px; width:26px; height:26px; border-radius:50%; border:1px solid var(--gold-mid); color:var(--gold-mid); font:600 14px/24px var(--display); text-align:center; }
+  .beta li b { display:block; color:var(--bone); margin-bottom:2px; }
   .note { margin-top:26px; padding:16px 18px; border-radius:12px; background:rgba(0,0,0,.25); border:1px dashed #3a3326; font-size:15px; color:#bdb6a6; }
   .note b { color:var(--bone); }
 
@@ -194,19 +203,21 @@
   summary::after { content:"+"; color:var(--gold); font-weight:400; transition:transform .2s; }
   details[open] summary::after { transform:rotate(45deg); }
   details p { margin:12px 0 0; color:#bdb6a6; max-width:68ch; }
+  details p a { color:var(--bone); }
 
   footer { padding:56px 0 70px; border-top:1px solid var(--edge); color:var(--mute); font-size:14px; }
   footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:center; }
 
   /* ---------- responsive ---------- */
   @media (max-width: 960px) {
-    .hero .wrap, .try .stage, .get .panel { grid-template-columns:1fr; }
+    .hero .wrap, .try .stage, .get .panel, .beta { grid-template-columns:1fr; }
     .hero { padding-top:96px; }
     .desk { max-width:640px; margin-top:10px; }
     .try .phone-big { position:relative; top:0; }
     .feats { grid-template-columns:1fr; gap:44px; }
     .steps { grid-template-columns:1fr 1fr; gap:10px 0; }
     .get .panel { padding:34px 26px; gap:34px; }
+    .beta { gap:30px; padding-top:34px; }
     .bar nav a.hide-s { display:none; }
   }
   @media (max-width: 560px) {
@@ -361,6 +372,7 @@
           <div class="ctas">
             <a class="btn gold" id="dlWin" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-en="Download for Windows · 25 MB">Завантажити для Windows · 25 МБ</span></a>
             <a class="btn line" id="dlApk" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 8.5h9.6v8.2c0 .7-.6 1.3-1.3 1.3H14v2.6a1.2 1.2 0 0 1-2.4 0V18h-1.2v2.6a1.2 1.2 0 0 1-2.4 0V18h-.5c-.7 0-1.3-.6-1.3-1.3zM5 8.6a1.2 1.2 0 0 1 2.4 0v5a1.2 1.2 0 0 1-2.4 0zm13.6 0a1.2 1.2 0 0 1 2.4 0v5a1.2 1.2 0 0 1-2.4 0zM8.6 3.2l-.9-1.4.4-.3 1 1.5a6 6 0 0 1 5.8 0l1-1.5.4.3-.9 1.4a5 5 0 0 1 2.4 4.4H6.2a5 5 0 0 1 2.4-4.4zM10 5.4a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2zm4 0a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2z"/></svg><span data-en="Android app (APK)">Застосунок для Android (APK)</span></a>
+            <a class="btn line" href="#beta"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.3v17.4c0 .7.8 1.1 1.4.7l13.4-8.6c.6-.4.6-1.2 0-1.6L6.400 2.600C5.800 2.200 5 2.600 5 3.300z"/></svg><span data-en="Google Play · beta test">Google Play · бета-тест</span></a>
           </div>
           <div class="note" data-en-html="&lt;b&gt;Windows or Android may warn about a new program.&lt;/b&gt; That is normal for a program without a paid signature. &lt;a href=&quot;#install&quot;&gt;How to install, step by step&lt;/a&gt;.">
             <b>Windows чи Android можуть попередити про нову програму.</b> Для програми без платного підпису це нормально. <a href="#install">Як встановити, крок за кроком</a>.</div>
@@ -373,6 +385,23 @@
             <li data-en="PC and phone on the same Wi‑Fi">ПК і телефон в одній мережі Wi‑Fi</li>
             <li data-en="Any graphics card for the GPU readings: NVIDIA, AMD Radeon or Intel">Будь-яка відеокарта для показників GPU: NVIDIA, AMD Radeon або Intel</li>
           </ul>
+        </div>
+        <div class="beta" id="beta">
+          <div>
+            <h3 data-en="Join the Google Play beta test">Приєднуйся до бета-тесту в Google Play</h3>
+            <p data-en="To open NexHUD to everyone, Google asks for at least 12 testers who stay in the test for 14 days in a row. Help us get there: the app installs and updates from Google Play, with no APK file.">Щоб відкрити NexHUD для всіх, Google вимагає щонайменше 12 тестерів, які лишаються в тесті 14 днів поспіль. Допоможи нам: застосунок ставиться й оновлюється з Google Play, без APK-файлу.</p>
+            <div class="ctas">
+              <a class="btn gold" id="betaMail" href="mailto:nexhudapp@gmail.com"><span data-en="1. Send your Gmail">1. Надіслати свій Gmail</span></a>
+              <a class="btn line" id="betaJoin" href="https://play.google.com/apps/testing/com.phonedash.app" target="_blank" rel="noopener"><span data-en="2. Open the beta test">2. Відкрити бета-тест</span></a>
+            </div>
+            <div class="hint2" data-en-html="Button doesn&#x27;t open your mail? Write to &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;. We use your address only to give access to the test.">Кнопка не відкриває пошту? Напиши на <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>. Адреса потрібна лише для доступу до тесту.</div>
+          </div>
+          <ol>
+            <li><b data-en="Send your Gmail">Надішли свій Gmail</b><span data-en-html="The one used in Google Play on your phone. We add it to the tester list by hand and write back.">Той, з яким працює Google Play на телефоні. Ми додамо його до списку тестерів вручну й відпишемо.</span></li>
+            <li><b data-en="Open the beta test">Відкрий бета-тест</b><span data-en-html="After our reply, from the same Gmail, and agree to become a tester. Before that the page says the app is not available.">Після нашої відповіді, з того самого Gmail, і погодься стати тестером. До цього сторінка пише, що застосунок недоступний.</span></li>
+            <li><b data-en="Install from Google Play">Встанови з Google Play</b><span data-en-html="Android 7 or newer. If you already have NexHUD from the APK file, remove it first: the two versions can&#x27;t replace each other.">Потрібен Android 7 або новіший. Якщо NexHUD уже стоїть з APK-файлу, спершу видали його: ці версії не встановлюються одна поверх одної.</span></li>
+            <li><b data-en="Stay for 14 days">Залишся на 14 днів</b><span data-en-html="Use NexHUD, don&#x27;t leave the test and tell us what to fix. The program for the PC is still needed, download it above.">Користуйся NexHUD, не виходь з тесту й пиши, що виправити. Програма для ПК теж потрібна, вона вище.</span></li>
+          </ol>
         </div>
       </div>
     </div>
@@ -438,7 +467,7 @@
       <details><summary data-en="Does it send my data anywhere?">Чи відправляє вона кудись мої дані?</summary>
         <p data-en="Your stats and match data stay between your PC and your phone. The only outside requests are for the weather.">Показники і дані матчів лишаються між твоїм ПК і телефоном. Назовні йдуть лише запити погоди.</p></details>
       <details><summary data-en="Will it be on Google Play?">Чи буде в Google Play?</summary>
-        <p data-en="Yes, that's the plan. For now the app is installed from the APK file above.">Так, ми над цим працюємо. Поки що застосунок ставиться з APK-файлу вище.</p></details>
+        <p data-en-html="Yes. A closed beta test is already running there: &lt;a href=&quot;#beta&quot;&gt;how to join&lt;/a&gt;. Until the public release you can also install the app from the APK file above.">Так. Там уже йде закритий бета-тест: <a href="#beta">як приєднатися</a>. До відкритого випуску застосунок можна поставити й з APK-файлу вище.</p></details>
     </div>
   </section>
 </main>
@@ -480,6 +509,8 @@ langBtn.textContent = LANG === 'en' ? 'УКР' : 'EN';
 langBtn.onclick = () => { location.search = '?lang=' + (LANG === 'en' ? 'uk' : 'en'); };
 document.getElementById('dlWin').href = DOWNLOAD_WIN;
 document.getElementById('dlApk').href = DOWNLOAD_APK;
+document.getElementById('betaMail').href = 'mailto:nexhudapp@gmail.com?subject=' + encodeURIComponent(T('NexHUD: хочу в бета-тест', 'NexHUD: join the beta test')) +
+  '&body=' + encodeURIComponent(T('Мій Gmail для Google Play: \nМодель телефона: ', 'My Gmail for Google Play: \nPhone model: '));
 document.getElementById('ideaBtn').href = REPO + '/issues/new?template=idea.yml';
 document.getElementById('bugBtn').href = REPO + '/issues/new?template=bug.yml';
 const donateBtn = document.getElementById('donateBtn');
@@ -493,7 +524,7 @@ if (GOATCOUNTER) {
   gc.async = true; gc.src = 'https://gc.zgo.at/count.js'; gc.dataset.goatcounter = 'https://' + GOATCOUNTER + '.goatcounter.com/count';
   document.head.appendChild(gc);
   const ev = name => () => window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: name, title: name, event: true });
-  for (const [id, name] of [['dlWin', 'download-windows'], ['dlWinTop', 'download-windows'], ['dlApk', 'download-android']])
+  for (const [id, name] of [['dlWin', 'download-windows'], ['dlWinTop', 'download-windows'], ['dlApk', 'download-android'], ['betaMail', 'beta-mail'], ['betaJoin', 'beta-join']])
     document.getElementById(id).addEventListener('click', ev(name));
 }
 
