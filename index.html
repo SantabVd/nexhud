@@ -177,7 +177,7 @@
   /* install */
   #install .osTitle { font:600 20px var(--display); margin:34px 0 0; color:var(--bone); }
   #install .steps { margin-top:14px; }
-  #install .steps b, .note a { color:var(--bone); }
+  #install .steps b, #install .steps a, .note a { color:var(--bone); }
   .note a { text-decoration:underline; }
   #install .defender { margin-top:36px; }
 
@@ -371,17 +371,16 @@
           <p style="margin:0 0 26px;font-size:14px;color:var(--mute)" data-en-html="Took part in testing? Write to nexhudapp@gmail.com: testers get a forever Pro key. Used NexHUD before Pro? Until 31 January it's 50% off with the code EARLY50. Refund within 14 days, no questions: &lt;a href=&quot;terms.html&quot;&gt;terms&lt;/a&gt;.">Брав участь у тестуванні? Напиши на <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>: тестери отримують вічний ключ Pro. Користувався NexHUD до появи Pro? До 31 січня −50% з кодом <b>EARLY50</b>. Повернення грошей протягом 14 днів, без питань: <a href="terms.html">умови</a>.</p>
           <div class="ctas">
             <a class="btn gold" id="dlWin" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-en="Download for Windows · 25 MB">Завантажити для Windows · 25 МБ</span></a>
-            <a class="btn line" id="dlApk" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7.2 8.5h9.6v8.2c0 .7-.6 1.3-1.3 1.3H14v2.6a1.2 1.2 0 0 1-2.4 0V18h-1.2v2.6a1.2 1.2 0 0 1-2.4 0V18h-.5c-.7 0-1.3-.6-1.3-1.3zM5 8.6a1.2 1.2 0 0 1 2.4 0v5a1.2 1.2 0 0 1-2.4 0zm13.6 0a1.2 1.2 0 0 1 2.4 0v5a1.2 1.2 0 0 1-2.4 0zM8.6 3.2l-.9-1.4.4-.3 1 1.5a6 6 0 0 1 5.8 0l1-1.5.4.3-.9 1.4a5 5 0 0 1 2.4 4.4H6.2a5 5 0 0 1 2.4-4.4zM10 5.4a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2zm4 0a.6.6 0 1 0 0 1.2.6.6 0 0 0 0-1.2z"/></svg><span data-en="Android app (APK)">Застосунок для Android (APK)</span></a>
-            <a class="btn line" href="#beta"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.3v17.4c0 .7.8 1.1 1.4.7l13.4-8.6c.6-.4.6-1.2 0-1.6L6.400 2.600C5.800 2.200 5 2.600 5 3.300z"/></svg><span data-en="Google Play · beta test">Google Play · бета-тест</span></a>
+            <a class="btn line" href="#beta"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.3v17.4c0 .7.8 1.1 1.4.7l13.4-8.6c.6-.4.6-1.2 0-1.6L6.400 2.600C5.800 2.200 5 2.600 5 3.300z"/></svg><span data-en="Android app · Google Play beta">Застосунок для Android · бета в Google Play</span></a>
           </div>
-          <div class="note" data-en-html="&lt;b&gt;Windows or Android may warn about a new program.&lt;/b&gt; That is normal for a program without a paid signature. &lt;a href=&quot;#install&quot;&gt;How to install, step by step&lt;/a&gt;.">
-            <b>Windows чи Android можуть попередити про нову програму.</b> Для програми без платного підпису це нормально. <a href="#install">Як встановити, крок за кроком</a>.</div>
+          <div class="note" data-en-html="&lt;b&gt;Windows may warn about a new program.&lt;/b&gt; That is normal for a program without a paid signature. &lt;a href=&quot;#install&quot;&gt;How to install, step by step&lt;/a&gt;.">
+            <b>Windows може попередити про нову програму.</b> Для програми без платного підпису це нормально. <a href="#install">Як встановити, крок за кроком</a>.</div>
         </div>
         <div>
           <h3 style="font:600 18px var(--display);margin:6px 0 18px" data-en="What you need">Що потрібно</h3>
           <ul class="req">
             <li data-en="A PC with Windows 10 or 11">ПК з Windows 10 або 11</li>
-            <li data-en="A phone with Android 5.0 or newer, an old one works fine">Телефон з Android 5.0 або новішим, старий теж підійде</li>
+            <li data-en="A phone with Android 7 or newer, an old one works fine">Телефон з Android 7 або новішим, старий теж підійде</li>
             <li data-en="PC and phone on the same Wi‑Fi">ПК і телефон в одній мережі Wi‑Fi</li>
             <li data-en="Any graphics card for the GPU readings: NVIDIA, AMD Radeon or Intel">Будь-яка відеокарта для показників GPU: NVIDIA, AMD Radeon або Intel</li>
           </ul>
@@ -389,17 +388,17 @@
         <div class="beta" id="beta">
           <div>
             <h3 data-en="Join the Google Play beta test">Приєднуйся до бета-тесту в Google Play</h3>
-            <p data-en="To open NexHUD to everyone, Google asks for at least 12 testers who stay in the test for 14 days in a row. Help us get there: the app installs and updates from Google Play, with no APK file.">Щоб відкрити NexHUD для всіх, Google вимагає щонайменше 12 тестерів, які лишаються в тесті 14 днів поспіль. Допоможи нам: застосунок ставиться й оновлюється з Google Play, без APK-файлу.</p>
+            <p data-en="To open NexHUD to everyone, Google asks for at least 12 testers who stay in the test for 14 days in a row. Help us get there: anyone can join, no approval needed, and the app installs and updates from Google Play.">Щоб відкрити NexHUD для всіх, Google вимагає щонайменше 12 тестерів, які лишаються в тесті 14 днів поспіль. Допоможи нам: приєднатися може будь-хто, без схвалення, а застосунок ставиться й оновлюється з Google Play.</p>
             <div class="ctas">
-              <a class="btn gold" id="betaMail" href="mailto:nexhudapp@gmail.com"><span data-en="1. Send your Gmail">1. Надіслати свій Gmail</span></a>
-              <a class="btn line" id="betaJoin" href="https://play.google.com/apps/testing/com.phonedash.app" target="_blank" rel="noopener"><span data-en="2. Open the beta test">2. Відкрити бета-тест</span></a>
+              <a class="btn gold" id="betaGroup" href="https://groups.google.com/g/nexhud-beta" target="_blank" rel="noopener"><span data-en="1. Join the group">1. Приєднатися до групи</span></a>
+              <a class="btn line" id="betaJoin" href="https://play.google.com/apps/testing/com.phonedash.app" target="_blank" rel="noopener"><span data-en="2. Become a tester">2. Стати тестером</span></a>
             </div>
-            <div class="hint2" data-en-html="Button doesn&#x27;t open your mail? Write to &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;. We use your address only to give access to the test.">Кнопка не відкриває пошту? Напиши на <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>. Адреса потрібна лише для доступу до тесту.</div>
+            <div class="hint2" data-en-html="Step 2 says the app is not available? Google is still opening access for the group, try again later. Questions: &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;. Other members don&#x27;t see your address.">Крок 2 пише, що застосунок недоступний? Google ще відкриває доступ для групи, спробуй пізніше. Питання: <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>. Інші учасники не бачать твоєї адреси.</div>
           </div>
           <ol>
-            <li><b data-en="Send your Gmail">Надішли свій Gmail</b><span data-en-html="The one used in Google Play on your phone. We add it to the tester list by hand and write back.">Той, з яким працює Google Play на телефоні. Ми додамо його до списку тестерів вручну й відпишемо.</span></li>
-            <li><b data-en="Open the beta test">Відкрий бета-тест</b><span data-en-html="After our reply, from the same Gmail, and agree to become a tester. Before that the page says the app is not available.">Після нашої відповіді, з того самого Gmail, і погодься стати тестером. До цього сторінка пише, що застосунок недоступний.</span></li>
-            <li><b data-en="Install from Google Play">Встанови з Google Play</b><span data-en-html="Android 7 or newer. If you already have NexHUD from the APK file, remove it first: the two versions can&#x27;t replace each other.">Потрібен Android 7 або новіший. Якщо NexHUD уже стоїть з APK-файлу, спершу видали його: ці версії не встановлюються одна поверх одної.</span></li>
+            <li><b data-en="Join the group">Приєднайся до групи</b><span data-en-html="Open «NexHUD Beta» on Google Groups with the same Gmail that Google Play uses on your phone, and press «Join group».">Відкрий «NexHUD Beta» в Google Групах з того Gmail, з яким працює Google Play на телефоні, і натисни «Приєднатися до групи».</span></li>
+            <li><b data-en="Become a tester">Стань тестером</b><span data-en-html="Open the test page with the same Gmail and agree to become a tester.">Відкрий сторінку тесту з того самого Gmail і погодься стати тестером.</span></li>
+            <li><b data-en="Install from Google Play">Встанови з Google Play</b><span data-en-html="If you already have NexHUD from an APK file, remove it first: the two versions can&#x27;t replace each other.">Якщо NexHUD уже стоїть з APK-файлу, спершу видали його: ці версії не встановлюються одна поверх одної.</span></li>
             <li><b data-en="Stay for 14 days">Залишся на 14 днів</b><span data-en-html="Use NexHUD, don&#x27;t leave the test and tell us what to fix. The program for the PC is still needed, download it above.">Користуйся NexHUD, не виходь з тесту й пиши, що виправити. Програма для ПК теж потрібна, вона вище.</span></li>
           </ol>
         </div>
@@ -411,7 +410,7 @@
   <section id="install" style="padding-top:40px">
     <div class="wrap">
       <h2 data-en="How to install">Як встановити</h2>
-      <p class="intro" data-en="NexHUD is new and not signed with a paid certificate yet, so Windows and Android warn about it the way they warn about any new program. Here is what to press.">NexHUD новий і ще не підписаний платним сертифікатом, тому Windows і Android попереджають про нього, як про будь-яку нову програму. Ось що натискати.</p>
+      <p class="intro" data-en="NexHUD is new and not signed with a paid certificate yet, so Windows warns about it the way it warns about any new program. Here is what to press.">NexHUD новий і ще не підписаний платним сертифікатом, тому Windows попереджає про нього, як про будь-яку нову програму. Ось що натискати.</p>
       <h3 class="osTitle" data-en="Windows (PC)">Windows (ПК)</h3>
       <ol class="steps">
         <li><h3 data-en="Download">Завантаж</h3><p data-en-html="Click «Download for Windows». If Chrome or Edge says the file «isn&#x27;t commonly downloaded», open the downloads list (arrow icon), click the file and choose &lt;b&gt;«Keep»&lt;/b&gt; / &lt;b&gt;«Download anyway»&lt;/b&gt;.">Натисни «Завантажити для Windows». Якщо Chrome або Edge пише, що файл «зазвичай не завантажують», відкрий список завантажень (значок стрілки), натисни на файл і вибери <b>«Зберегти»</b> / <b>«Усе одно завантажити»</b>.</p></li>
@@ -421,9 +420,9 @@
       </ol>
       <h3 class="osTitle" data-en="Android (phone)">Android (телефон)</h3>
       <ol class="steps">
-        <li><h3 data-en="Download the APK">Завантаж APK</h3><p data-en-html="Point the phone camera at the QR code in the installer, or tap «Android app (APK)» on this site from the phone.">Наведи камеру телефона на QR-код в інсталяторі або натисни «Застосунок для Android (APK)» на цьому сайті з телефона.</p></li>
-        <li><h3 data-en="Allow the install">Дозволь встановлення</h3><p data-en-html="Open the downloaded file. Android asks to allow installs from this source (the browser or file manager): turn on &lt;b&gt;«Allow from this source»&lt;/b&gt; and go back.">Відкрий завантажений файл. Android попросить дозволити встановлення з цього джерела (браузера чи файлового менеджера): увімкни <b>«Дозволити з цього джерела»</b> і повернись назад.</p></li>
-        <li><h3 data-en="Play Protect">Play Protect</h3><p data-en-html="Google Play Protect may say it doesn&#x27;t know this app. Tap &lt;b&gt;«More details»&lt;/b&gt; → &lt;b&gt;«Install anyway»&lt;/b&gt;. The app has no access to your files or contacts, and of your photos it sees only the ones you pick for the photo frame.">Google Play Protect може сказати, що не знає цього застосунку. Натисни <b>«Докладніше»</b> → <b>«Усе одно встановити»</b>. Застосунок не має доступу до твоїх файлів і контактів, а з фото бачить лише ті, які ти сам вибереш для фоторамки.</p></li>
+        <li><h3 data-en="Join the beta test">Приєднайся до бета-тесту</h3><p data-en-html="While the app is in a closed test, it comes only from Google Play. &lt;a href=&quot;https://groups.google.com/g/nexhud-beta&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Join the group&lt;/a&gt; with the Gmail of your phone.">Поки триває закритий тест, застосунок доступний лише в Google Play. <a href="https://groups.google.com/g/nexhud-beta" target="_blank" rel="noopener">Приєднайся до групи</a> з Gmail свого телефона.</p></li>
+        <li><h3 data-en="Become a tester">Стань тестером</h3><p data-en-html="Open &lt;a href=&quot;https://play.google.com/apps/testing/com.phonedash.app&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;the test page&lt;/a&gt; with the same Gmail and agree to become a tester.">Відкрий <a href="https://play.google.com/apps/testing/com.phonedash.app" target="_blank" rel="noopener">сторінку тесту</a> з того самого Gmail і погодься стати тестером.</p></li>
+        <li><h3 data-en="Install from Google Play">Встанови з Google Play</h3><p data-en-html="Follow the link to Google Play on that page. Don&#x27;t use the QR code from the PC program for now: it gives an older version that isn&#x27;t part of the test.">Перейди на тій сторінці за посиланням у Google Play. QR-код із програми для ПК поки не використовуй: він дає старішу версію, яка не входить до тесту.</p></li>
         <li><h3 data-en="Connect">Підключи</h3><p data-en-html="Open NexHUD on the phone: it finds the PC on the same Wi‑Fi by itself. No Wi‑Fi? Connect the phone to the PC with a USB cable, turn on &lt;b&gt;«USB tethering»&lt;/b&gt; on it and type the address from the NexHUD menu next to the clock (the line «Over the USB cable»).">Відкрий NexHUD на телефоні: він сам знайде ПК у тому ж Wi‑Fi. Немає Wi‑Fi? З'єднай телефон з ПК кабелем USB, увімкни на ньому <b>«USB-модем»</b> і впиши адресу з меню NexHUD біля годинника (рядок «Через кабель USB»).</p></li>
       </ol>
       <div class="note defender" data-en-html="&lt;b&gt;Antivirus and Microsoft Defender.&lt;/b&gt; Before release every installer is scanned by an antivirus: no threats found. New versions are also sent to Microsoft for review. If Defender or another antivirus ever removes the file by mistake, open &lt;b&gt;Windows Security → Virus &amp;amp; threat protection → Protection history&lt;/b&gt;, pick NexHUD and choose &lt;b&gt;«Restore»&lt;/b&gt; (other antiviruses have a similar quarantine list), and please write to us at &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;.">
@@ -467,7 +466,7 @@
       <details><summary data-en="Does it send my data anywhere?">Чи відправляє вона кудись мої дані?</summary>
         <p data-en="Your stats and match data stay between your PC and your phone. The only outside requests are for the weather.">Показники і дані матчів лишаються між твоїм ПК і телефоном. Назовні йдуть лише запити погоди.</p></details>
       <details><summary data-en="Will it be on Google Play?">Чи буде в Google Play?</summary>
-        <p data-en-html="Yes. A closed beta test is already running there: &lt;a href=&quot;#beta&quot;&gt;how to join&lt;/a&gt;. Until the public release you can also install the app from the APK file above.">Так. Там уже йде закритий бета-тест: <a href="#beta">як приєднатися</a>. До відкритого випуску застосунок можна поставити й з APK-файлу вище.</p></details>
+        <p data-en-html="Yes. A closed beta test is already running there: &lt;a href=&quot;#beta&quot;&gt;how to join&lt;/a&gt;.">Так. Там уже йде закритий бета-тест: <a href="#beta">як приєднатися</a>.</p></details>
     </div>
   </section>
 </main>
@@ -482,7 +481,6 @@
 <script>
 // ---------- where the files live (fill in when the release is published) ----------
 const DOWNLOAD_WIN = 'download/NexHUD-Setup.exe';
-const DOWNLOAD_APK = 'download/NexHUD.apk';
 // feedback goes to GitHub Issues of the public site repo; the support link is set once the donation page exists
 const REPO = 'https://github.com/SantabVd/nexhud';
 const DONATE_URL = 'https://send.monobank.ua/jar/4tZLZyRKeZ';
@@ -508,9 +506,6 @@ const langBtn = document.getElementById('langBtn');
 langBtn.textContent = LANG === 'en' ? 'УКР' : 'EN';
 langBtn.onclick = () => { location.search = '?lang=' + (LANG === 'en' ? 'uk' : 'en'); };
 document.getElementById('dlWin').href = DOWNLOAD_WIN;
-document.getElementById('dlApk').href = DOWNLOAD_APK;
-document.getElementById('betaMail').href = 'mailto:nexhudapp@gmail.com?subject=' + encodeURIComponent(T('NexHUD: хочу в бета-тест', 'NexHUD: join the beta test')) +
-  '&body=' + encodeURIComponent(T('Мій Gmail для Google Play: \nМодель телефона: ', 'My Gmail for Google Play: \nPhone model: '));
 document.getElementById('ideaBtn').href = REPO + '/issues/new?template=idea.yml';
 document.getElementById('bugBtn').href = REPO + '/issues/new?template=bug.yml';
 const donateBtn = document.getElementById('donateBtn');
@@ -518,13 +513,13 @@ document.getElementById('kofiBtn').href = KOFI_URL;
 if (DONATE_URL) donateBtn.href = DONATE_URL;
 else { donateBtn.setAttribute('aria-disabled', 'true'); donateBtn.removeAttribute('href'); document.getElementById('donateText').textContent = T('Посилання скоро з\'явиться', 'Link coming soon'); }
 document.getElementById('dlWinTop').href = DOWNLOAD_WIN;
-for (const id of ['dlWin', 'dlWinTop', 'dlApk']) document.getElementById(id).setAttribute('download', '');
+for (const id of ['dlWin', 'dlWinTop']) document.getElementById(id).setAttribute('download', '');
 if (GOATCOUNTER) {
   const gc = document.createElement('script');
   gc.async = true; gc.src = 'https://gc.zgo.at/count.js'; gc.dataset.goatcounter = 'https://' + GOATCOUNTER + '.goatcounter.com/count';
   document.head.appendChild(gc);
   const ev = name => () => window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: name, title: name, event: true });
-  for (const [id, name] of [['dlWin', 'download-windows'], ['dlWinTop', 'download-windows'], ['dlApk', 'download-android'], ['betaMail', 'beta-mail'], ['betaJoin', 'beta-join']])
+  for (const [id, name] of [['dlWin', 'download-windows'], ['dlWinTop', 'download-windows'], ['betaGroup', 'beta-group'], ['betaJoin', 'beta-join']])
     document.getElementById(id).addEventListener('click', ev(name));
 }
 
