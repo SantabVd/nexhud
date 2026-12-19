@@ -43,6 +43,20 @@
   #ctlKeys button.off { background:#3a1216; border-color:var(--bad); } #ctlKeys button.off svg, #ctlKeys button.off small { color:#ff8a82; }
   #ctlKeys button:disabled { opacity:.42; cursor:default; }
   #ctlKeys button:active:not(:disabled) { transform:scale(.96); }
+  #ctlKeys .kw { position:relative; display:grid; min-width:0; }
+  #ctlKeys button.kset { position:absolute; top:2px; right:2px; min-height:0; width:34px; height:34px; padding:0; border:0; background:none; color:var(--dim); }
+  #ctlKeys button.kset svg { width:20px; height:20px; }
+  #ctlDk { position:absolute; inset:0; z-index:2; background:rgba(0,0,0,.92); display:none; align-items:center; justify-content:center; padding:16px; }
+  #ctlDk.on { display:flex; }
+  #ctlDk .box { background:#0b0f15; border:1px solid var(--line); border-radius:16px; padding:16px 18px; max-width:520px; width:100%; display:flex; flex-direction:column; gap:12px;
+    font-size:clamp(14px,3.6vmin,18px); line-height:1.4; }
+  #ctlDk h3 { margin:0; font-size:1.15em; } #ctlDk p { margin:0; color:var(--dim); }
+  #ctlDk .combo { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  #ctlDk .combo button, #ctlDk select { background:#161b22; border:1px solid #484f58; border-radius:10px; padding:.5em .9em; font:inherit; color:var(--text); }
+  #ctlDk .combo button.on { background:color-mix(in srgb, var(--acc) 35%, #161b22); border-color:var(--acc); }
+  #ctlDk .acts { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+  #ctlDk .acts button { border-radius:999px; padding:.55em 1.2em; border:1px solid #484f58; background:none; }
+  #ctlDk .acts button.main { background:var(--acc); color:#000; border-color:var(--acc); font-weight:700; }
   #ctlLaunch { flex:1; display:flex; flex-direction:column; padding:1.2vmin 1.6vmin; }
   #ctl .head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:none; }
   #ctl .head button { background:none; border:0; color:var(--acc); padding:8px 4px; font-size:clamp(13px,3vmin,16px); }
@@ -74,12 +88,14 @@
   const MIC_X = S(MIC).replace('</svg>', SLASH + '</svg>');
   const HEAR = 'M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h3v-8H5v-1a7 7 0 0 1 14 0v1h-4v8h3a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9z';
   const HEAR_X = S(HEAR).replace('</svg>', SLASH + '</svg>');
+  const GEAR = 'M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.3 7.3 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.3 7.3 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z';
 
   const ctl = document.createElement('div'); ctl.id = 'ctl'; ctl.setAttribute('aria-hidden', 'true');
   ctl.innerHTML = '<div class="pane" id="ctlMix"><div id="ctlMain"></div><div id="ctlApps"></div></div>'
-    + '<div id="ctlRight"><div id="ctlKeys"><button data-k="mic"></button><button data-k="dmic"></button><button data-k="dsnd"></button></div>'
+    + '<div id="ctlRight"><div id="ctlKeys"><button data-k="mic"></button><div class="kw"><button data-k="dmic"></button><button class="kset"></button></div><button data-k="dsnd"></button></div>'
     + '<div class="pane" id="ctlLaunch"><div class="head"><span class="label"></span><button></button></div><div id="ctlGo"></div></div></div>'
-    + '<div id="ctlAsk"><span></span><button></button></div><div id="ctlToast"></div>';
+    + '<div id="ctlAsk"><span></span><button></button></div><div id="ctlToast"></div>'
+    + '<div id="ctlDk"><div class="box"><h3></h3><p class="t1"></p><div class="combo"></div><p class="t2"></p><div class="acts"></div></div></div>';
   document.body.appendChild(ctl);
   const dots = document.createElement('div'); dots.id = 'ctlDots';
   dots.innerHTML = '<button><i></i></button><button><i></i></button>'; document.body.appendChild(dots);
@@ -113,7 +129,7 @@
   [...dots.children].forEach((b, i) => { b.onclick = () => go(i); });
   function sideways(el) {                         // this finger moves something else: a slider, a dialog, a row that scrolls sideways
     for (; el && el !== document.body; el = el.parentElement) {
-      if (el.matches('input, .sl, textarea, select, #modes, #cardsEd, #pdPair, #pdPerm, #updBar, #ctlDots')) return true;
+      if (el.matches('input, .sl, textarea, select, #modes, #cardsEd, #pdPair, #pdPerm, #updBar, #ctlDots, #ctlDk')) return true;
       if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
     }
     return false;
@@ -144,7 +160,7 @@
     if (ev.key === 'ArrowRight') go(1); else if (ev.key === 'ArrowLeft') go(0); });
 
   // ---------- sound ----------
-  const demo = { ok: true, master: { ok: true, level: 62, mute: false, device: 'Headphones' }, mic: { ok: true, mute: false }, discord: { call: true, mute: false },
+  const demo = { ok: true, master: { ok: true, level: 62, mute: false, device: 'Headphones' }, mic: { ok: true, mute: false }, discord: { call: true, key: 'ctrl+shift+f9', mute: false },
     apps: [['cs', 'Counter-Strike 2', 70], ['dc', 'Discord', 85], ['sp', 'Spotify', 40], ['system', '', 30]].map(([id, name, level]) => ({ id, name, level, mute: false, playing: true, discord: id === 'dc' })) };
   let d = null, busy = false, gen = 0, hold = 0;
   const rows = {}, icons = {};
@@ -215,11 +231,70 @@
     if (!d) return;
     const on = T('увімкнено', 'on', 'włączony'), off = T('вимкнено', 'muted', 'wyciszony'), dc = discord();
     key('mic', d.mic.mute, d.mic.mute ? MIC_X : S(MIC), T('Мікрофон', 'Microphone', 'Mikrofon'), !d.mic.ok ? T('немає', 'none', 'brak') : d.mic.mute ? off : on, !d.mic.ok);
-    key('dmic', d.discord.mute, d.discord.mute ? MIC_X : S(MIC), T('Мікрофон Discord', 'Discord mic', 'Mikrofon Discord'), !d.discord.call ? T('не в розмові', 'not in a call', 'brak rozmowy') : d.discord.mute ? off : on, !d.discord.call);
+    // Discord switches its own microphone (its shortcut is pressed); the PC reads Discord's state when its window is open (null: unknown)
+    const dm = d.discord.mute === true;
+    key('dmic', dm, dm ? MIC_X : S(MIC), T('Мікрофон Discord', 'Discord mic', 'Mikrofon Discord'), dm ? off : nice(dkey()), false);
     key('dsnd', !!(dc && dc.mute), dc && dc.mute ? HEAR_X : S(HEAR), T('Звук Discord', 'Discord sound', 'Dźwięk Discord'), !dc ? T('немає звуку', 'no sound', 'brak dźwięku') : dc.mute ? off : on, !dc);
   }
   q('[data-k=mic]').onclick = () => { buzz(); d.mic.mute = !d.mic.mute; keys(); send({ target: 'mic', mute: d.mic.mute }); };
-  q('[data-k=dmic]').onclick = () => { buzz(); d.discord.mute = !d.discord.mute; keys(); send({ target: 'discord_mic', mute: d.discord.mute }); };
+  q('[data-k=dmic]').onclick = () => {
+    buzz(); hold = performance.now() + 700;
+    const known = typeof d.discord.mute === 'boolean';
+    if (known) { d.discord.mute = !d.discord.mute; keys(); }           // shown at once; the next look at the PC confirms it
+    if (DEMO) return;
+    PDPair.post('/api/audio', { target: 'discord_mic' }).then(j => {
+      if (!(j && j.ok)) { toast(T('Не вдалося натиснути клавішу на ПК', 'Could not press the key on the PC', 'Nie udało się nacisnąć klawisza na PC')); hold = 0; load(); return; }
+      if (!known) toast(T('Натиснуто ', 'Pressed ', 'Naciśnięto ') + nice(dkey()) + T(' — Discord перемкнув мікрофон', ' — Discord switched the mic', ' — Discord przełączył mikrofon'));
+      setTimeout(() => { hold = 0; load(); }, 900);
+    });
+  };
+  // ---------- Discord's shortcut: has to match Discord → Settings → Keybinds → "Toggle Mute" ----------
+  const dkey = () => (d && d.discord && d.discord.key) || 'ctrl+shift+f9';
+  const nice = k => k.split('+').map(p => p.length === 1 ? p.toUpperCase() : p === 'ctrl' ? 'Ctrl' : p === 'shift' ? 'Shift' : p === 'alt' ? 'Alt' : p.toUpperCase()).join('+');
+  const KEYLIST = 'abcdefghijklmnopqrstuvwxyz0123456789'.split('').concat(Array.from({ length: 12 }, (_, i) => 'f' + (i + 1)));
+  q('#ctlKeys .kset').innerHTML = S(GEAR);
+  q('#ctlKeys .kset').setAttribute('aria-label', T('Клавіша мікрофона Discord', 'Discord mic shortcut', 'Skrót mikrofonu Discord'));
+  q('#ctlKeys .kset').onclick = () => {
+    buzz();
+    const box = q('#ctlDk'), parts = dkey().split('+'), mods = new Set(parts.slice(0, -1));
+    box.querySelector('h3').textContent = T('Клавіша мікрофона Discord', 'Discord mic shortcut', 'Skrót mikrofonu Discord');
+    box.querySelector('.t1').textContent = T('Один раз додай її в Discord: Налаштування → Система → Власні гарячі клавіші → «Додати гарячу клавішу», дія «Вимкнути/увімкнути мікрофон», і натисни там ту саму комбінацію. Поки ця сторінка Discord відкрита, гарячі клавіші не працюють, тож закрий її.',
+      'Add it in Discord once: Settings → System → Custom Keybinds → "Add a Keybind", action "Toggle Mute", and press the same combination there. Keybinds don\'t work while that Discord page is open, so close it.',
+      'Dodaj go raz w Discord: Ustawienia → System → Własne skróty klawiszowe → „Dodaj skrót”, akcja „Wycisz/włącz mikrofon”, i naciśnij tam tę samą kombinację. Gdy ta strona Discord jest otwarta, skróty nie działają, więc ją zamknij.');
+    box.querySelector('.t2').textContent = T('«Перевірити» натискає її один раз: значок мікрофона в Discord має змінитися. Натисни ще раз, щоб повернути.',
+      '"Test" presses it once: the mic icon in Discord should change. Press it again to switch back.',
+      '„Sprawdź” naciska go raz: ikona mikrofonu w Discord powinna się zmienić. Naciśnij jeszcze raz, by przywrócić.');
+    const combo = box.querySelector('.combo'); combo.innerHTML = '';
+    ['ctrl', 'shift', 'alt'].forEach(m => {
+      const b = document.createElement('button'); b.textContent = nice(m); b.dataset.m = m; b.classList.toggle('on', mods.has(m));
+      b.setAttribute('aria-pressed', mods.has(m) ? 'true' : 'false');
+      b.onclick = () => { const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); };
+      combo.appendChild(b); combo.appendChild(document.createTextNode('+'));
+    });
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', T('Клавіша', 'Key', 'Klawisz'));
+    KEYLIST.forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = nice(k); sel.appendChild(o); });
+    sel.value = KEYLIST.includes(parts[parts.length - 1]) ? parts[parts.length - 1] : 'f9'; combo.appendChild(sel);
+    const chosen = () => [...combo.querySelectorAll('button.on')].map(b => b.dataset.m).concat(sel.value).join('+');
+    const acts = box.querySelector('.acts'); acts.innerHTML = '';
+    const btn = (text, cls, fn) => { const b = document.createElement('button'); b.textContent = text; if (cls) b.className = cls; b.onclick = fn; acts.appendChild(b); return b; };
+    const close = () => box.classList.remove('on');
+    btn(T('Скасувати', 'Cancel', 'Anuluj'), '', close);
+    btn(T('Стандартна', 'Standard', 'Standardowy'), '', () => { combo.querySelectorAll('button').forEach(b => { const on = b.dataset.m !== 'alt'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); sel.value = 'f9'; });
+    btn(T('Перевірити', 'Test', 'Sprawdź'), '', () => {
+      buzz(); if (DEMO) return;
+      PDPair.post('/api/audio/discord_key', { keys: chosen(), test: true }).then(j => toast(j && j.ok
+        ? T('Натиснуто ', 'Pressed ', 'Naciśnięto ') + nice(chosen()) : T('Не вдалося натиснути клавішу на ПК', 'Could not press the key on the PC', 'Nie udało się nacisnąć klawisza na PC')));
+    });
+    btn(T('Зберегти', 'Save', 'Zapisz'), 'main', () => {
+      buzz(); const k = chosen();
+      if (DEMO) { d.discord.key = k; keys(); close(); return; }
+      PDPair.post('/api/audio/discord_key', { keys: k }).then(j => {
+        if (j && j.ok) { d.discord.key = j.keys; keys(); close(); toast(T('Збережено: ', 'Saved: ', 'Zapisano: ') + nice(j.keys)); }
+        else toast(T('Не вдалося зберегти на ПК', 'Could not save on the PC', 'Nie udało się zapisać na PC'));
+      });
+    });
+    box.classList.add('on');
+  };
   q('[data-k=dsnd]').onclick = () => { const a = discord(); if (!a) return; buzz(); a.mute = !a.mute; keys(); if (rows[a.id]) draw(rows[a.id]); send({ target: 'app', id: a.id, mute: a.mute }); };
 
   function render() {

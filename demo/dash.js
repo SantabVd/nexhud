@@ -271,7 +271,7 @@ const MODES = [
   ['face', T('Личко Claude', 'Claude face'), T('Анімоване личко, коли Claude працює', 'The animated face while Claude works')],
 ];
 let features = { pc: true, dota: true, wot: true, cs2: true, lol: true, face: true };
-let faceSkin = '3d', faceSkinSent = 0;
+let faceSkin = '3d', faceSkinSent = 0, faceNy = false, faceNySent = 0;
 // ---------- panel look (theme): stored on the PC; ?theme= previews one without saving ----------
 const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Неон', 'Neon')], ['n-flow', T('Неон-градієнт', 'Neon gradient')], ['hud', T('Кібер-HUD', 'Cyber HUD')], ['glass', T('Віджети', 'Widgets')]];
 // these two looks draw the whole PC screen by themselves (static/hud.js, static/glass.js)
@@ -432,6 +432,11 @@ setGrad(grad);
 if (neonParam) setNeon(neonParam);
 if (themeParam) setTheme(themeParam);
 const FACE_SKINS = [['3d', T('Кулька', 'Orb')], ['cloud3d', T('Хмарка', 'Cloud')]];   // all 3D; in Lite mode the face page shows its flat 2D face by itself
+function applyFaceNy(v) {
+  if (typeof v !== 'boolean' || Date.now() - faceNySent < 4000) return;
+  faceNy = v;
+  document.querySelectorAll('#modes .skins button.ny').forEach(b => b.classList.toggle('on', v));
+}
 function applyFaceSkin(k) {
   if (!k || Date.now() - faceSkinSent < 4000) return;
   faceSkin = k;
@@ -499,6 +504,16 @@ function openModes() {
           ev.stopPropagation(); faceSkin = sk; faceSkinSent = Date.now();
           row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
           if (!DEMO) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ face_skin: sk }) }).catch(() => {});
+        };
+        row.appendChild(b);
+      }
+      {   // New Year mode: a Santa hat on any look, snow and garlands (on by itself from 10 Dec to 14 Jan)
+        const b = document.createElement('button'); b.className = 'ny' + (faceNy ? ' on' : '');
+        b.textContent = '🎅 ' + T('Новорічне', 'New Year') + (isPro() ? '' : ' 🔒');
+        b.onclick = ev => {
+          ev.stopPropagation(); if (proGate(ev)) return;
+          faceNy = !faceNy; faceNySent = Date.now(); b.classList.toggle('on', faceNy);
+          if (!DEMO) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ face_ny: faceNy }) }).catch(() => {});
         };
         row.appendChild(b);
       }
@@ -837,7 +852,7 @@ async function tick() {
     const s = DEMO ? demoState() : await (await fetch('/api/state', { cache: 'no-store' })).json();
     const pc = s.pc;
     if (s.license) { LIC = s.license; const lb = $('licOpen'); if (lb) lb.textContent = licText(); }
-    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyTheme(s.theme); if (window.PDPerm) PDPerm.update(s.perm || null); applyNeon(s.neon); applyGrad(s.grad); applyGarland(s.garland);
+    applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyFaceNy(s.face_ny); applyTheme(s.theme); if (window.PDPerm) PDPerm.update(s.perm || null); applyNeon(s.neon); applyGrad(s.grad); applyGarland(s.garland);
     showUpdate(DEMO ? null : s.update, s.game); handleFx(s); handleWotCard(s); handleBomb(s);
     $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + PDLang.short(LANG) + '  ·  © 2026 bVd'
       + (LIC.mode === 'trial' && LIC.days_left <= 5 ? T('  ·  пробний Pro: днів — ', '  ·  Pro trial: days left — ') + LIC.days_left : '')
