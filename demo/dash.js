@@ -440,7 +440,7 @@ function applyFaceNy(v) {
 function applyFaceSkin(k) {
   if (!k || Date.now() - faceSkinSent < 4000) return;
   faceSkin = k;
-  document.querySelectorAll('#modes .skins button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  document.querySelectorAll('#modes .skins button:not(.ny)').forEach(b => b.classList.toggle('on', b.dataset.k === k));
 }
 function applyFeatures(f) {
   if (!f) return;
@@ -468,41 +468,42 @@ function tickIdleClock() {
   c.lastChild.textContent = on.length ? T('чекаю: ', 'waiting for: ') + on.join(' · ') : T('усі режими вимкнено', 'all modes are off');
 }
 setInterval(tickIdleClock, 5000);
+// one row with a checkbox: [box to put it in, checked, title, description, on change, locked]
+function modeRow(box, checked, name, desc, onchange, locked) {
+  const l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div');
+  cb.type = 'checkbox'; cb.checked = checked;
+  if (locked) { cb.disabled = true; l.onclick = ev => { ev.preventDefault(); proGate(ev); }; }
+  cb.onchange = () => onchange(cb.checked);
+  d.innerHTML = '<b></b><small></small>'; d.children[0].textContent = name + (locked ? '  🔒 Pro' : ''); d.children[1].textContent = desc;
+  l.appendChild(cb); l.appendChild(d); box.appendChild(l);
+  return l;
+}
 function openModes() {
   renderThemes();
-  const box = $('modesList'); box.innerHTML = '';
-  {   // lite mode: this phone only (localStorage), the page reloads to switch
-    const l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div');
-    cb.type = 'checkbox'; cb.checked = !!window.PD_LITE;
-    cb.onchange = () => { try { localStorage.setItem('lite', cb.checked ? '1' : '0'); } catch (e) {}
-      const u = new URL(location.href); u.searchParams.delete('lite'); location.replace(u.href); };
-    d.innerHTML = '<b></b><small></small>';
-    d.children[0].textContent = T('Lite-режим для слабких телефонів', 'Lite mode for weak phones');
-    d.children[1].textContent = T('Без світіння, розмиття й рухомих рамок, личко Claude просте 2D: телефон менше гріється й не гальмує. Тільки на цьому пристрої.',
-      'No glow, blur or moving frames, and a simple 2D Claude face: the phone runs cooler and smoother. This device only.');
-    l.appendChild(cb); l.appendChild(d); box.appendChild(l);
-  }
+  for (const id of ['liteBox', 'gamesList', 'faceBox', 'mainBox']) $(id).innerHTML = '';
+  // lite mode: this phone only (localStorage), the page reloads to switch
+  modeRow($('liteBox'), !!window.PD_LITE, T('Lite-режим для слабких телефонів', 'Lite mode for weak phones'),
+    T('Без світіння, розмиття й рухомих рамок, личко просте 2D: телефон менше гріється. Тільки на цьому пристрої.',
+      'No glow, blur or moving frames, and a simple 2D face: the phone runs cooler. This device only.'),
+    on => { try { localStorage.setItem('lite', on ? '1' : '0'); } catch (e) {}
+      const u = new URL(location.href); u.searchParams.delete('lite'); location.replace(u.href); });
   for (const [k, name, desc] of MODES) {
-    const l = document.createElement('label'), cb = document.createElement('input'), d = document.createElement('div');
-    cb.type = 'checkbox'; cb.checked = features[k] !== false;
+    const box = k === 'pc' ? $('mainBox') : k === 'face' ? $('faceBox') : $('gamesList');
     const locked = PRO_MODES.includes(k) && !isPro();
-    if (locked) { cb.disabled = true; l.onclick = ev => { ev.preventDefault(); proGate(ev); }; }
-    cb.onchange = async () => {
-      const f = Object.assign({}, features, { [k]: cb.checked });
+    modeRow(box, features[k] !== false, k === 'face' ? T('Показувати личко', 'Show the face') : name, desc, async on => {
+      const f = Object.assign({}, features, { [k]: on });
       applyFeatures(f);
       try { await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ features: f }) }); } catch (e) {}
       tick();
-    };
-    d.innerHTML = '<b></b><small></small>'; d.children[0].textContent = name + (locked ? '  🔒 Pro' : ''); d.children[1].textContent = desc;
-    l.appendChild(cb); l.appendChild(d); box.appendChild(l);
-    if (k === 'face' && !locked && !window.PD_LITE) {   // how the face looks (the face page picks it up from the PC)
-      const row = document.createElement('div'); row.className = 'skins';
-      for (const [sk, sname] of FACE_SKINS) {
+    }, locked);
+    if (k === 'face' && !locked) {   // how the face looks (the face page picks it up from the PC)
+      const row = document.createElement('div'); row.className = 'skins solo';
+      if (!window.PD_LITE) for (const [sk, sname] of FACE_SKINS) {
         const b = document.createElement('button'); b.dataset.k = sk; b.textContent = sname;
         b.classList.toggle('on', sk === faceSkin);
         b.onclick = ev => {
           ev.stopPropagation(); faceSkin = sk; faceSkinSent = Date.now();
-          row.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+          row.querySelectorAll('button:not(.ny)').forEach(x => x.classList.toggle('on', x === b));
           if (!DEMO) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ face_skin: sk }) }).catch(() => {});
         };
         row.appendChild(b);
@@ -517,10 +518,19 @@ function openModes() {
         };
         row.appendChild(b);
       }
-      box.appendChild(row);
+      $('faceBox').appendChild(row);
     }
   }
   $('modes').classList.add('on');
+}
+// one section open at a time, so the menu stays short
+document.querySelectorAll('#modes .sec').forEach(d => d.addEventListener('toggle', () => {
+  if (d.open) document.querySelectorAll('#modes .sec').forEach(o => { if (o !== d) o.open = false; });
+}));
+// inside the Android app: a way to the phone's own settings (connection, screen, PC off)
+if (window.PDApp && typeof PDApp.openSettings === 'function') {
+  document.body.classList.add('inApp');
+  $('phoneSet').addEventListener('click', ev => { ev.stopPropagation(); $('modes').classList.remove('on'); try { PDApp.openSettings(); } catch (e) {} });
 }
 $('gear').addEventListener('click', ev => { ev.stopPropagation(); openModes(); });
 $('mediaBtn').addEventListener('click', ev => { ev.stopPropagation(); location.href = '/panel?tab=media&lang=' + LANG; });

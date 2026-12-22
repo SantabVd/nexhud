@@ -228,6 +228,28 @@
   #modes input { width:22px; height:22px; margin:2px 0 0; accent-color:#58a6ff; flex:none; }
   #modes b { display:block; font-size:clamp(15px,3.8vmin,19px); }
   #modes small { color:var(--dim); font-size:13px; }
+  /* sections of the gear menu: one open at a time */
+  #modes .sec { border:1px solid #21262d; border-radius:12px; margin:0 0 8px; background:#0f141b; }
+  #modes .sec > summary { list-style:none; display:grid; grid-template-columns:28px 1fr 18px; column-gap:10px; align-items:center;
+    padding:11px 12px; cursor:pointer; user-select:none; }
+  #modes .sec > summary::-webkit-details-marker { display:none; }
+  #modes .sec > summary::after { content:'›'; grid-column:3; grid-row:1 / span 2; color:var(--dim); font-size:22px; transition:transform .2s; }
+  #modes .sec[open] > summary::after { transform:rotate(90deg); }
+  #modes .sec > summary > span { grid-row:1 / span 2; font-size:20px; text-align:center; }
+  #modes .sec > summary > b { grid-column:2; }
+  #modes .sec > summary > small { grid-column:2; }
+  #modes .sec[open] > summary { border-bottom:1px solid #21262d; }
+  #modes .sec > :not(summary) { margin-left:12px; margin-right:12px; }
+  #modes .sec > .themes { padding-top:12px; }
+  #modes .sec > button.alt { display:block; width:calc(100% - 24px); margin:4px 12px 12px; padding:9px; border-radius:10px;
+    border:1px solid #30363d; background:#161b22; color:var(--text); font-size:15px; cursor:pointer; text-align:left; }
+  #modes .sec > button.alt + button.alt { margin-top:-4px; }
+  #modes .sec label:first-child { border-top:none; }
+  /* neon colours only matter for the neon looks */
+  body:not([data-theme^="n-"]) #modes .neonCols { display:none; }
+  #modes .skins.solo { padding-left:2px; }
+  #phoneSet { display:none; }
+  body.inApp #phoneSet { display:block; }
   /* ---------- themes (gear -> look of the panel); "classic" is the plain look above ---------- */
   /* neon: glowing frames that breathe like RGB lighting; every level is a shade of the neon colour.
      The colour is picked in the gear menu; JS sets these variables from it (red below until then). */
@@ -448,17 +470,28 @@
 <button id="gear" title="Modes" aria-label="Modes">⚙</button>
 <button id="mediaBtn" title="Media" aria-label="Media"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.6A4 4 0 1 0 14 17V7h4V3h-6z"/></svg><span data-en="Media">Медіа</span></button>
 <div id="modes"><div class="box">
-  <h3 data-en="What to show">Що показувати</h3>
-  <div class="hint" data-en="Untick what you don't need. Saved on the PC, so the app and the browser agree.">Зніми галочки з того, що не потрібно. Зберігається на ПК, тож застосунок і браузер працюють однаково.</div>
-  <b class="thTitle" data-en="Panel look">Вигляд панелі</b>
-  <div class="themes" id="themesList"></div>
-  <div class="gradRow" id="gradRow"></div>
-  <div class="neonCols" id="neonCols"></div>
-  <div id="modesList"></div>
-  <button class="done alt" id="licOpen">NexHUD Pro…</button>
-  <button class="done alt" id="cardsOpen" data-en="Customize cards…">Налаштувати плашки…</button>
-  <button class="done alt" id="cs2Keys" data-en="CS2: Premier and FACEIT (keys)…">CS2: Premier і FACEIT (ключі)…</button>
-  <button class="done alt" id="panelOpen" data-en="Control panel (music, DaVinci, Premiere)…">Панель керування (музика, DaVinci, Premiere)…</button>
+  <h3 data-en="Settings">Налаштування</h3>
+  <div class="hint" data-en="Saved on the PC, so the app and the browser look the same.">Зберігається на ПК, тож застосунок і браузер виглядають однаково.</div>
+  <details class="sec" data-s="look" open><summary><span>🎨</span><b data-en="Panel look">Вигляд панелі</b><small data-en="Theme, colours, garland">Тема, кольори, гірлянда</small></summary>
+    <div class="themes" id="themesList"></div>
+    <div class="gradRow" id="gradRow"></div>
+    <div class="neonCols" id="neonCols"></div>
+    <div id="liteBox"></div>
+  </details>
+  <details class="sec" data-s="games"><summary><span>🎮</span><b data-en="Games">Ігри</b><small data-en="Effects and screens for each game">Ефекти й екрани для кожної гри</small></summary>
+    <div id="gamesList"></div>
+    <button class="alt" id="cs2Keys" data-en="CS2: Premier and FACEIT (keys)…">CS2: Premier і FACEIT (ключі)…</button>
+  </details>
+  <details class="sec" data-s="face"><summary><span>🙂</span><b data-en="Claude face">Личко Claude</b><small data-en="Look and New Year hat">Вигляд і новорічна шапка</small></summary>
+    <div id="faceBox"></div>
+  </details>
+  <details class="sec" data-s="main"><summary><span>🖥</span><b data-en="Main screen">Головний екран</b><small data-en="PC info, cards, control panel">Інфо про ПК, плашки, панель керування</small></summary>
+    <div id="mainBox"></div>
+    <button class="alt" id="cardsOpen" data-en="Customize cards…">Налаштувати плашки…</button>
+    <button class="alt" id="panelOpen" data-en="Control panel (music, DaVinci, Premiere)…">Панель керування (музика, DaVinci, Premiere)…</button>
+  </details>
+  <button class="done alt" id="licOpen">⭐ NexHUD Pro…</button>
+  <button class="done alt" id="phoneSet" data-en="📱 Phone settings (connection, screen, PC off)…">📱 Налаштування телефона (підключення, екран, ПК вимкнений)…</button>
   <button class="done" id="modesDone" data-en="Done">Готово</button>
 </div></div>
 <div id="cardsEd"><div class="box">

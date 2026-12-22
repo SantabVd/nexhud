@@ -67,6 +67,11 @@
     'What to show': 'Co pokazywać',
     'Untick what you don\'t need. Saved on the PC, so the app and the browser agree.':
       'Odznacz to, czego nie potrzebujesz. Zapisywane na PC, więc aplikacja i przeglądarka pokazują to samo.',
+    'Settings': 'Ustawienia', 'Saved on the PC, so the app and the browser look the same.': 'Zapisywane na PC, więc aplikacja i przeglądarka wyglądają tak samo.',
+    'Theme, colours, garland': 'Motyw, kolory, girlanda', 'Games': 'Gry', 'Effects and screens for each game': 'Efekty i ekrany dla każdej gry',
+    'Look and New Year hat': 'Wygląd i noworoczna czapka', 'Main screen': 'Ekran główny', 'PC info, cards, control panel': 'Informacje o PC, karty, panel sterowania',
+    'Show the face': 'Pokazuj twarz', '📱 Phone settings (connection, screen, PC off)…': '📱 Ustawienia telefonu (połączenie, ekran, PC wyłączony)…',
+    'No glow, blur or moving frames, and a simple 2D face: the phone runs cooler. This device only.': 'Bez poświaty, rozmycia i ruchomych ramek, prosta twarz 2D: telefon mniej się grzeje. Tylko na tym urządzeniu.',
     'Panel look': 'Wygląd panelu', 'Customize cards…': 'Dostosuj karty…',
     'CS2: Premier and FACEIT (keys)…': 'CS2: Premier i FACEIT (klucze)…',
     'Control panel (music, DaVinci, Premiere)…': 'Panel sterowania (muzyka, DaVinci, Premiere)…',
