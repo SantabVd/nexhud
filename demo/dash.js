@@ -864,6 +864,7 @@ async function tick() {
     if (s.license) { LIC = s.license; const lb = $('licOpen'); if (lb) lb.textContent = licText(); }
     applyFeatures(s.features); applyLayout(s.layout); applyFaceSkin(s.face_skin); applyFaceNy(s.face_ny); applyTheme(s.theme); if (window.PDPerm) PDPerm.update(s.perm || null); applyNeon(s.neon); applyGrad(s.grad); applyGarland(s.garland);
     showUpdate(DEMO ? null : s.update, s.game); handleFx(s); handleWotCard(s); handleBomb(s);
+    if (!DEMO && window.PDFresh) PDFresh(s.web, s.game || fxBusy);
     $('status').textContent = T('оновлено ', 'updated ') + new Date().toLocaleTimeString() + '  · ' + PDLang.short(LANG) + '  ·  © 2026 bVd'
       + (LIC.mode === 'trial' && LIC.days_left <= 5 ? T('  ·  пробний Pro: днів — ', '  ·  Pro trial: days left — ') + LIC.days_left : '')
       + (s.update ? T('  ·  ⬆ є нова версія NexHUD для ПК', '  ·  ⬆ a new NexHUD for the PC is out') : '');
