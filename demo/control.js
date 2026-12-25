@@ -114,13 +114,33 @@
 
   // ---------- pages and the swipe ----------
   let page = 0, drag = null, noClick = 0;
+  // The Deck look (deck.js) has more pages: 1 sound, 2 launch, 3 editing. There #ctl is a strip of them next to the navigation.
+  let deck = false;
+  const width = () => deck ? innerWidth - ctl.offsetLeft : innerWidth;
+  // The pages go round: after the last one comes the first. -1..0 is the way from the first page back to the last one, 3..4 from the last to the first.
+  let at = 0;
+  function strip(pos, anim) {                     // pos: the page on screen, may be between two while a finger moves it
+    at = pos;
+    ctl.classList.toggle('anim', !!anim); ctl.classList.add('show'); ctl.style.width = width() * 3 + 'px';
+    ctl.style.transform = 'translateX(' + ((1 - (pos < 0 ? pos + 4 : pos)) * width()).toFixed(1) + 'px)'; PDDeck.slide(pos, anim);
+  }
   function place(x, anim) {                       // x: 1 = off the right edge, 0 = in place
     ctl.classList.toggle('anim', !!anim); ctl.classList.add('show'); ctl.style.transform = 'translateX(' + (x * 100).toFixed(2) + '%)';
   }
   let hideT = 0;
   function go(n, quick) {
-    page = n; clearTimeout(hideT); place(n ? 0 : 1, !quick);
-    if (!n) hideT = setTimeout(() => ctl.classList.remove('show'), quick ? 0 : 300);
+    const to = deck ? Math.max(-1, Math.min(4, n)) : Math.max(0, Math.min(1, n)), from = page;
+    n = deck ? (to + 4) % 4 : to; page = n; clearTimeout(hideT);
+    if (deck) {
+      PDDeck.onPage(n); ask('');
+      if (quick) strip(n);
+      else {                                      // both screens have to start on the right side, or one of them flies across
+        if (Math.abs(at - from) > 1) at = from;   // the last turn round was not finished
+        const e = 1e-4; strip(at === from ? at + Math.sign(to - at) * e : at); void ctl.offsetWidth;
+        strip(to === 0 && at < 0 ? -e : to === 3 && at > 3 ? 3 + e : to, true);
+      }
+    } else place(n ? 0 : 1, !quick);
+    if (deck || !n) hideT = setTimeout(() => { if (deck) strip(n); if (!n) ctl.classList.remove('show'); }, quick ? 0 : 300);
     ctl.setAttribute('aria-hidden', n ? 'false' : 'true');
     [...dots.children].forEach((b, i) => b.classList.toggle('on', i === n));
     try { sessionStorage.setItem('dashPage', n); } catch (e) {}
@@ -145,19 +165,26 @@
       if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
       drag.on = true; clearTimeout(hideT);
     }
-    drag.dx = dx; place(Math.min(1, Math.max(0, (page ? 0 : 1) + dx / innerWidth)));
+    drag.dx = dx; follow(dx);
   }, true);
+  function follow(dx) {
+    clearTimeout(hideT);
+    if (deck) strip(Math.min(page + 1, Math.max(page - 1, page - dx / width()))); else place(Math.min(1, Math.max(0, (page ? 0 : 1) + dx / innerWidth)));
+  }
+  function drop(dx, ms, ok) {                     // the finger let go: on to the next page, or back in place
+    const far = Math.abs(dx) > innerWidth * .28 || (Math.abs(dx) > 40 && Math.abs(dx) / Math.max(1, ms) > .45);
+    go(ok && far ? page + (dx < 0 ? 1 : -1) : page);
+  }
   function up(ev) {
     if (!drag || ev.pointerId !== drag.id) return;
     const d = drag; drag = null; if (!d.on) return;
     noClick = performance.now() + 350;
-    const far = Math.abs(d.dx) > innerWidth * .28 || (Math.abs(d.dx) > 40 && Math.abs(d.dx) / Math.max(1, ev.timeStamp - d.t) > .45);
-    go(ev.type === 'pointerup' && far ? (d.dx < 0 ? 1 : 0) : page);
+    drop(d.dx, ev.timeStamp - d.t, ev.type === 'pointerup');
   }
   addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
   addEventListener('click', ev => { if (performance.now() < noClick) { noClick = 0; ev.stopPropagation(); ev.preventDefault(); } }, true);   // the end of a swipe is not a tap
   addEventListener('keydown', ev => { if (ev.target.matches('input, textarea, select') || document.querySelector('#modes.on, #cardsEd.on')) return;
-    if (ev.key === 'ArrowRight') go(1); else if (ev.key === 'ArrowLeft') go(0); });
+    if (ev.key === 'ArrowRight') go(page + 1); else if (ev.key === 'ArrowLeft') go(page - 1); });
 
   // ---------- sound ----------
   const demo = { ok: true, master: { ok: true, level: 62, mute: false, device: 'Headphones' }, mic: { ok: true, mute: false }, discord: { call: true, key: 'ctrl+shift+f9', mute: false },
@@ -317,6 +344,7 @@
   }
   const askPair = () => ask(T('Щоб керувати ПК, під\'єднай цей телефон до нього', 'Pair this phone to control the PC', 'Połącz ten telefon, aby sterować PC'), T('Під\'єднати', 'Pair'), () => PDPair.open());
   async function load() {
+    if (deck && page !== 1) return;
     if (DEMO) { if (!d) { d = demo; render(); } return; }
     if (busy || !page || document.hidden || performance.now() < hold) return;
     busy = true; const g = gen;
@@ -339,9 +367,9 @@
   // ---------- launch buttons (the same list as in the panel's Launch tab; they are edited there) ----------
   let goKey = '';
   async function loadLaunch() {
-    if (!page || document.hidden) return;
+    if (!page || document.hidden || (deck && page !== 2)) return;
     let list = null;
-    if (DEMO) list = L_DEMO; else try { const r = await lGet('/api/launch'); if (r.ok) list = (await r.json()).buttons || []; } catch (e) {}
+    if (DEMO) list = L_DEMO; else try { const r = await lGet('/api/launch'); if (deck && page === 2) { if (r.status === 401) askPair(); else ask(''); } if (r.ok) list = (await r.json()).buttons || []; } catch (e) {}
     if (!list) return;
     const k = JSON.stringify(list); if (k === goKey) return; goKey = k;
     const box = q('#ctlGo'); box.innerHTML = '';
@@ -356,9 +384,18 @@
     else toast(j && j.error === 'missing' ? T('«' + b.name + '» більше немає на ПК', '"' + b.name + '" is no longer on the PC', '„' + b.name + '” nie ma już na PC') : T('Не вдалося відкрити ', 'Could not open ') + b.name);
   }
   setInterval(loadLaunch, 10000);
+  setInterval(() => { if (deck && page === 2 && q('#ctlAsk').classList.contains('on') && PDPair.token()) loadLaunch(); }, 1500);   // just paired
   document.addEventListener('visibilitychange', () => { load(); loadLaunch(); });
 
-  let first = 0; try { first = sessionStorage.getItem('dashPage') === '1' ? 1 : 0; } catch (e) {}      // back from the panel: the same screen
+  let saved = 0; try { saved = +sessionStorage.getItem('dashPage') || 0; } catch (e) {}
+  const first = saved === 1 ? 1 : 0;      // back from the panel: the same screen
   go(first, true);
-  window.PDControl = { go, page: () => page };
+  function setDeck(on) {
+    if (on === deck) return;
+    const to = on ? Math.max(page, saved) : Math.min(page, 1); saved = 0;
+    if (!on) { ask(''); PDDeck.slide(0); PDDeck.onPage(0); }
+    deck = on; PDDeck.mount(ctl, on); go(to, true);
+  }
+  window.PDControl = { follow, drop, go, page: () => page, deck: setDeck, refit: () => { if (deck) strip(page); } };
+  if (window.PDDeck && PDDeck.on()) setDeck(true);
 })();

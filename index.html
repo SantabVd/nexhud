@@ -4,9 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NexHUD: телефон, що відчуває твою гру</title>
-<meta name="description" content="NexHUD перетворює телефон на другий екран для ігрового ПК: живий стан ПК і анімації на кожне вбивство в CS2, Dota 2 і World of Tanks.">
+<meta name="description" content="NexHUD перетворює телефон на другий екран для ігрового ПК: живий стан ПК і анімації на кожне вбивство в CS2, Dota 2, League of Legends і World of Tanks.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="canonical" href="https://santabvd.github.io/nexhud/">
 <meta property="og:title" content="NexHUD: your phone feels every frag">
-<meta property="og:description" content="Live PC stats and a reaction to every kill in CS2, Dota 2 and World of Tanks, on the phone next to your monitor.">
+<meta property="og:description" content="Live PC stats and a reaction to every kill in CS2, Dota 2, LoL and World of Tanks, on the phone next to your monitor.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://santabvd.github.io/nexhud/">
+<meta property="og:image" content="https://santabvd.github.io/nexhud/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="lottie_light.min.js" as="script">
@@ -29,32 +37,27 @@
   body { margin:0; background:var(--ink); color:var(--bone); font:400 17px/1.6 var(--body); -webkit-font-smoothing:antialiased; overflow-x:hidden; }
   a { color:inherit; }
   :focus-visible { outline:2px solid var(--gold); outline-offset:3px; border-radius:6px; }
-  .wrap { width:min(1180px, 100% - 48px); margin:0 auto; }
+  .wrap { width:min(1240px, 100% - 48px); margin:0 auto; }
 
   /* ---------- top bar ---------- */
-  .bar { position:fixed; inset:0 0 auto; z-index:20; display:flex; align-items:center; justify-content:space-between; padding:16px 24px;
-         background:linear-gradient(var(--ink) 30%, transparent); }
+  .bar { position:fixed; inset:0 0 auto; z-index:20; border-bottom:1px solid transparent; transition:background .25s, border-color .25s; }
+  .bar.solid { background:rgba(10,13,18,.96); border-color:var(--edge); }
+  .bar .wrap { display:flex; align-items:center; justify-content:space-between; gap:20px; height:72px; }
   .brand { display:flex; align-items:center; gap:12px; text-decoration:none; font:800 18px/1 var(--display); letter-spacing:.04em; }
   .brand > svg { width:34px; height:34px; }
-  .brand-lottie { display:none; height:66px; aspect-ratio:770/197; margin:-4px 0; }
-  @media (min-width: 561px) { .bar { padding:26px 28px; } .hero { padding-top:124px; } }
-  @media (min-width: 1440px) {   /* wide screens: a larger logo in the middle of the bar, links stay on the right */
-    .bar { justify-content:flex-end; padding:50px 28px; }
-    .brand { position:absolute; left:50%; transform:translateX(-50%); }
-    .brand-lottie { height:84px; margin:-6px 0; }
-    .hero { padding-top:140px; }
-  }
-  @media (max-width: 560px) { .brand-lottie { height:40px; margin:-3px 0; } }
+  .brand-lottie { display:none; height:52px; aspect-ratio:770/197; margin-left:-6px; }
   .brand.anim > svg, .brand.anim > span:not(.brand-lottie) { display:none; }
   .brand.anim .brand-lottie { display:block; }
   .brand b { background:var(--metal); -webkit-background-clip:text; background-clip:text; color:transparent; font-weight:800; }
-  .bar nav { display:flex; gap:22px; align-items:center; font-size:15px; }
-  .bar nav a { text-decoration:none; color:var(--mute); }
+  .bar nav { display:flex; gap:26px; align-items:center; font-size:15px; }
+  .bar nav a { text-decoration:none; color:#b9b4a8; white-space:nowrap; }
   .bar nav a:hover { color:var(--bone); }
-  .lang { background:none; border:1px solid var(--edge); color:var(--bone); border-radius:20px; padding:4px 12px; font:500 13px var(--body); cursor:pointer; }
+  .bar nav a.dl { color:var(--gold); font-weight:600; }
+  .lang { background:none; border:1px solid var(--edge); color:var(--bone); border-radius:20px; min-width:44px; min-height:34px; padding:4px 12px; font:500 13px var(--body); cursor:pointer; }
+  .lang:hover { border-color:var(--gold-mid); }
 
   /* ---------- hero ---------- */
-  .hero { position:relative; min-height:100vh; display:grid; align-items:center; padding:110px 0 60px; overflow:hidden; isolation:isolate; }
+  .hero { position:relative; min-height:100vh; display:grid; align-items:center; padding:110px 0 70px; overflow:hidden; isolation:isolate; }
   .hexfield { position:absolute; inset:-20% -10%; z-index:-2; opacity:.55;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='146' viewBox='0 0 84 146'%3E%3Cg fill='none' stroke='%23e2b866' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M42 1 83 25v48L42 97 1 73V25z'/%3E%3Cpath d='M42 97v48M1 73 -40 97M83 73l41 24'/%3E%3C/g%3E%3C/svg%3E");
     transform:translate3d(calc(var(--mx) * -10px), calc(var(--px) * 140px + var(--my) * -10px), 0);
@@ -62,9 +65,9 @@
   .ember { position:absolute; z-index:-1; width:60vmax; height:60vmax; right:-18vmax; top:-10vmax; border-radius:50%;
     background:radial-gradient(circle, rgba(226,184,102,.16), rgba(226,184,102,0) 62%);
     transform:translate3d(calc(var(--mx) * 18px), calc(var(--px) * 60px), 0); }
-  .hero .wrap { display:grid; grid-template-columns:minmax(0, 11fr) minmax(0, 12fr); gap:40px; align-items:center; }
+  .hero .wrap { display:grid; grid-template-columns:minmax(0, 10fr) minmax(0, 14fr); gap:36px; align-items:center; }
   .copy { transform:translate3d(0, calc(var(--px) * -40px), 0); }
-  h1 { font:800 clamp(34px, 4.1vw, 60px)/1.04 var(--display); letter-spacing:-.02em; margin:0 0 22px; text-wrap:balance; }
+  h1 { font:800 clamp(34px, 3.7vw, 56px)/1.06 var(--display); letter-spacing:-.02em; margin:0 0 22px; text-wrap:balance; }
   .lede { font-size:clamp(17px, 1.5vw, 20px); color:#cfc8b8; max-width:34ch; margin:0 0 34px; }
   .ctas { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
   .btn { display:inline-flex; align-items:center; gap:10px; padding:15px 24px; border-radius:12px; text-decoration:none; font:600 16px/1 var(--body); border:1px solid transparent; cursor:pointer; }
@@ -76,36 +79,16 @@
   .fine { margin-top:16px; font-size:14px; color:var(--mute); }
 
   /* desk scene: monitor + phone, they move at different depths */
-  .desk { position:relative; aspect-ratio:16 / 11; }
-  .monitor { position:absolute; left:0; top:4%; width:78%; transform:translate3d(calc(var(--mx) * -8px), calc(var(--px) * 30px), 0); }
+  .desk { position:relative; aspect-ratio:16 / 11.4; margin-right:calc(-1 * min(70px, max(0px, (100vw - 1240px) / 2))); }
+  .monitor { position:absolute; left:3%; top:0; width:90%; transform:translate3d(calc(var(--mx) * -8px), calc(var(--px) * 30px), 0); }
   .monitor .screen { aspect-ratio:16 / 9; border-radius:10px; border:10px solid #161b23; border-bottom-width:14px; overflow:hidden; position:relative;
     background:
       radial-gradient(ellipse 60% 40% at 50% 100%, rgba(255,150,60,.25), transparent 70%),
       linear-gradient(#2a3140 0%, #3e3a36 52%, #2a2420 53%, #15110e 100%);
     box-shadow:0 40px 80px -30px #000; }
   .monitor .stand { width:16%; height:46px; margin:0 auto; background:linear-gradient(#1a1f28, #0f1318); clip-path:polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
-  /* a quiet game scene drawn in CSS: skyline, a target, the crosshair */
-  .scene i { position:absolute; display:block; }
-  .scene .hill { left:-10%; right:-10%; bottom:44%; height:22%; background:#20252f; clip-path:polygon(0 100%,0 60%,12% 40%,22% 62%,35% 30%,48% 58%,60% 36%,74% 64%,86% 42%,100% 60%,100% 100%); }
-  .scene .wall { left:8%; bottom:12%; width:30%; height:30%; background:#2e2924; box-shadow:inset 0 6px 0 #3a332c; }
-  .scene .crate { right:14%; bottom:14%; width:13%; height:20%; background:#4a3b28; box-shadow:inset 0 0 0 3px #5e4a31; }
-  .scene .foe { left:57%; bottom:34%; width:3.2%; height:12%; background:#111; border-radius:40% 40% 10% 10%; transition:transform .25s, opacity .4s; transform-origin:bottom; }
-  .scene .foe.down { transform:rotate(80deg); opacity:.3; }
-  .scene .gun { right:6%; bottom:-6%; width:34%; height:30%; background:linear-gradient(160deg,#20242b,#0c0e12); clip-path:polygon(20% 30%, 100% 0, 100% 100%, 0 100%); }
-  .cross { left:50%; top:50%; width:26px; height:26px; transform:translate(-50%,-50%); }
-  .cross::before, .cross::after { content:""; position:absolute; background:#9cff9c; left:50%; top:50%; }
-  .cross::before { width:2px; height:100%; transform:translate(-50%,-50%); box-shadow:0 0 0 0 transparent; clip-path:polygon(0 0,100% 0,100% 38%,0 38%,0 62%,100% 62%,100% 100%,0 100%); }
-  .cross::after { width:100%; height:2px; transform:translate(-50%,-50%); clip-path:polygon(0 0,38% 0,38% 100%,0 100%,0 0,62% 0,100% 0,100% 100%,62% 100%); }
-  .hit { left:50%; top:50%; width:30px; height:30px; transform:translate(-50%,-50%) rotate(45deg) scale(.6); opacity:0; }
-  .hit::before, .hit::after { content:""; position:absolute; left:50%; top:0; width:2px; height:100%; background:#fff; transform:translateX(-50%); clip-path:polygon(0 0,100% 0,100% 30%,0 30%,0 70%,100% 70%,100% 100%,0 100%); }
-  .hit::after { transform:translateX(-50%) rotate(90deg); }
-  .hit.on { animation:hit .45s ease-out; }
-  @keyframes hit { 0% { opacity:1; transform:translate(-50%,-50%) rotate(45deg) scale(1.25); } 100% { opacity:0; transform:translate(-50%,-50%) rotate(45deg) scale(.8); } }
-  .killfeed { right:3%; top:5%; font:600 11px var(--body); color:#fff; background:rgba(0,0,0,.45); padding:3px 8px; border-left:2px solid #e2b866; opacity:0; transition:opacity .3s; }
-  .killfeed.on { opacity:1; }
-
   .screen canvas.game { position:absolute; inset:0; width:100%; height:100%; display:block; }
-  .phone { position:absolute; right:-2%; bottom:2%; width:58%; z-index:2; transform:translate3d(calc(var(--mx) * 16px), calc(var(--px) * -70px + var(--my) * 8px), 0) rotate(-2deg); }
+  .phone { position:absolute; right:0; bottom:0; width:74%; z-index:2; transform:translate3d(calc(var(--mx) * 16px), calc(var(--px) * -70px + var(--my) * 8px), 0) rotate(-2deg); }
   .device { position:relative; padding:10px 14px; border-radius:26px; background:linear-gradient(145deg,#2a2f38,#0b0d11 60%,#1d2129); box-shadow:0 50px 90px -30px #000, 0 0 0 1px #2d3440, inset 0 0 0 2px #05070a; }
   .device::after { content:""; position:absolute; left:6px; top:50%; width:4px; height:18%; transform:translateY(-50%); border-radius:4px; background:#050608; }
   .device .glass { position:relative; overflow:hidden; border-radius:14px; background:#000; aspect-ratio:915 / 412; }
@@ -113,7 +96,7 @@
   .device .glare { position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg, rgba(255,255,255,.06) 0 30%, transparent 30%); border-radius:14px; }
 
   /* ---------- sections ---------- */
-  section { padding:120px 0; position:relative; scroll-margin-top:40px; }
+  section { padding:88px 0; position:relative; scroll-margin-top:20px; }
   h2 { font:800 clamp(30px, 3.6vw, 50px)/1.08 var(--display); letter-spacing:-.015em; margin:0 0 18px; text-wrap:balance; }
   .intro { color:#c9c2b2; max-width:58ch; margin:0 0 48px; font-size:18px; }
 
@@ -129,12 +112,16 @@
   .key:active, .key.fired { background:#241c0e; border-color:var(--gold); }
   .pad p { margin:10px 0 0; font-size:14px; color:var(--mute); }
 
-  /* what it does: a plain two-column list, each with its own small live picture */
-  .feats { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:64px 72px; }
-  .feat { display:grid; grid-template-columns:96px minmax(0, 1fr); gap:22px; align-items:start; }
-  .feat h3 { font:600 21px/1.25 var(--display); margin:4px 0 8px; }
-  .feat p { margin:0; color:#bdb6a6; }
-  .glyph { width:96px; height:96px; border-radius:20px; background:var(--plate); border:1px solid var(--edge); display:grid; place-items:center; overflow:hidden; }
+  /* what it does: real screens in the same phone, big enough to read */
+  .device img { display:block; width:100%; height:auto; border-radius:14px; background:#000; }
+  .shows { display:grid; gap:96px; }
+  .show { display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:64px; align-items:center; }
+  .show:nth-child(even) { grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); }
+  .show:nth-child(even) > .device { order:2; }
+  .show .face { max-width:300px; margin-top:22px; padding:6px 9px; border-radius:18px; }
+  .show .face img { border-radius:11px; }
+  .show h3 { font:600 clamp(21px, 2vw, 28px)/1.22 var(--display); margin:0 0 14px; text-wrap:balance; }
+  .show p { margin:0 0 12px; color:#c9c2b2; max-width:46ch; }
   .themeSw { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:18px; color:#bdb6a6; }
   .themeSw button { padding:8px 14px; border-radius:999px; border:1px solid var(--edge); background:var(--plate); color:#bdb6a6; font:inherit; font-size:15px; cursor:pointer; }
   .themeSw button.on { color:#fff; border-color:#ff2a48; box-shadow:0 0 12px rgba(255,42,72,.45); }
@@ -142,109 +129,102 @@
   .themeSw .cols button { width:26px; height:26px; padding:0; border-radius:50%; border:2px solid #000; background:var(--c); box-shadow:0 0 8px var(--c); }
   .themeSw .cols button.on { outline:2px solid #fff; outline-offset:2px; box-shadow:0 0 12px var(--c); }
   .themeTry { display:inline-block; margin-top:10px; color:#ff6f82; }
-  .glyph canvas { width:100%; height:100%; display:block; }
-  .glyph svg { width:52px; height:52px; }
-  .games { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-  .games span { font-size:13px; padding:4px 10px; border-radius:20px; border:1px solid #3a3326; color:#d9c9a3; }
 
-  /* how: a real sequence, so it is numbered */
-  .steps { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0; counter-reset:s; border-top:1px solid var(--edge); }
-  .steps li { counter-increment:s; padding:28px 28px 0 0; position:relative; }
-  .steps li::before { content:counter(s); display:grid; place-items:center; width:46px; height:52px; margin-bottom:18px; font:800 18px var(--display); color:#1b1206;
+  /* install: the PC and the phone side by side */
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+  .side { padding:40px; border-radius:24px; background:var(--plate); border:1px solid var(--edge); scroll-margin-top:96px; }
+  .side h3 { font:800 26px/1.2 var(--display); margin:0 0 6px; }
+  .need { margin:0 0 24px; color:#a9a698; font-size:15px; }
+  .steps { list-style:none; margin:34px 0 26px; padding:0; display:grid; gap:22px; counter-reset:s; }
+  .steps li { counter-increment:s; position:relative; padding-left:56px; color:#bdb6a6; font-size:16px; }
+  .steps li::before { content:counter(s); position:absolute; left:0; top:2px; display:grid; place-items:center; width:36px; height:41px; font:800 15px var(--display); color:#1b1206;
     background:var(--metal); clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
-  .steps h3 { font:600 18px/1.3 var(--display); margin:0 0 8px; }
-  .steps p { margin:0; color:#bdb6a6; font-size:15.5px; }
+  .steps li > b { display:block; color:var(--bone); font-weight:600; font-size:17px; }
+  .steps span b { color:var(--bone); font-weight:600; }
+  .help summary { font:500 16px/1.4 var(--body); }
+  .help p { font-size:15px; }
+  .help p b { color:var(--bone); }
 
-  /* download */
-  .get { text-align:left; }
-  .get .panel { display:grid; grid-template-columns:minmax(0, 6fr) minmax(0, 5fr); gap:56px; padding:56px; border-radius:28px; position:relative; overflow:hidden;
-    background:radial-gradient(ellipse 80% 120% at 100% 0%, rgba(226,184,102,.14), transparent 60%), var(--plate); border:1px solid #2d2a22; }
-  .req { margin:0; padding:0; list-style:none; display:grid; gap:12px; }
-  .req li { padding-left:26px; position:relative; color:#cfc8b8; }
-  .req li::before { content:""; position:absolute; left:0; top:.55em; width:12px; height:13px; background:var(--gold-mid); clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
-  .beta { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0, 6fr) minmax(0, 5fr); gap:56px; padding-top:44px; border-top:1px solid #3a3326; scroll-margin-top:90px; }
-  .beta h3 { font:700 26px/1.2 var(--display); margin:0 0 12px; }
-  .beta p { margin:0 0 24px; color:#bdb6a6; }
-  .beta .hint2 { margin-top:14px; font-size:14px; color:var(--mute); }
-  .beta .hint2 a { color:var(--bone); }
-  .beta ol { margin:0; padding:0; list-style:none; counter-reset:b; display:grid; gap:18px; }
-  .beta li { counter-increment:b; position:relative; padding-left:40px; font-size:15px; color:#bdb6a6; }
-  .beta li::before { content:counter(b); position:absolute; left:0; top:1px; width:26px; height:26px; border-radius:50%; border:1px solid var(--gold-mid); color:var(--gold-mid); font:600 14px/24px var(--display); text-align:center; }
-  .beta li b { display:block; color:var(--bone); margin-bottom:2px; }
-  .note { margin-top:26px; padding:16px 18px; border-radius:12px; background:rgba(0,0,0,.25); border:1px dashed #3a3326; font-size:15px; color:#bdb6a6; }
-  .note b { color:var(--bone); }
-
-  /* install */
-  #install .osTitle { font:600 20px var(--display); margin:34px 0 0; color:var(--bone); }
-  #install .steps { margin-top:14px; }
-  #install .steps b, #install .steps a, .note a { color:var(--bone); }
-  .note a { text-decoration:underline; }
-  #install .defender { margin-top:36px; }
+  /* free and Pro */
+  .plans { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .plan { padding:36px 40px; border-radius:24px; border:1px solid var(--edge); background:var(--plate); }
+  .plan.pro { border-color:var(--gold-mid); background:radial-gradient(ellipse 90% 90% at 100% 0%, rgba(226,184,102,.13), transparent 65%), var(--plate); }
+  .plan h3 { font:600 19px/1.2 var(--display); margin:0 0 10px; }
+  .plan.pro h3 { color:var(--gold); }
+  .cost { font:800 38px/1.1 var(--display); min-height:42px; margin-bottom:24px; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; }
+  .cost small { font:400 15px/1.3 var(--body); color:#b9b4a8; }
+  .plan ul { list-style:none; margin:0; padding:0; display:grid; gap:11px; }
+  .plan li { position:relative; padding-left:26px; color:#cfc8b8; }
+  .plan li::before { content:""; position:absolute; left:0; top:.5em; width:12px; height:13px; background:var(--gold-mid); clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+  .hint2 { margin:22px 0 0; font-size:15px; color:#a9a698; max-width:80ch; }
+  .hint2 a, .hint2 b { color:var(--bone); }
 
   /* feedback + support */
-  .talk .grid2 { display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:28px; align-items:stretch; }
-  .talk .ask { padding:8px 0; }
-  .talk .ask .ctas { margin-top:6px; }
-  .talk .hint2 { margin-top:14px; font-size:14px; color:var(--mute); }
-  .support { position:relative; overflow:hidden; padding:40px 36px; border-radius:24px; border:1px solid #3a3326;
-    background:radial-gradient(ellipse 90% 80% at 0% 100%, rgba(226,184,102,.16), transparent 65%), var(--plate); }
-  .support h3 { font:800 26px/1.15 var(--display); margin:0 0 12px; }
-  .support p { color:#cfc8b8; margin:0 0 26px; }
-  .support .hex { position:absolute; right:-40px; top:-40px; width:180px; height:200px; opacity:.12; background:var(--metal);
-    clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%); }
+  .talk .grid2 { display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:56px; align-items:start; }
+  .talk .intro { margin-bottom:28px; }
+  .support { padding:36px; border-radius:24px; border:1px solid var(--edge); background:var(--plate); }
+  .support h3 { font:600 21px/1.25 var(--display); margin:0 0 12px; }
+  .support p { color:#cfc8b8; margin:0 0 24px; }
   .btn[aria-disabled="true"] { opacity:.55; pointer-events:none; }
-  @media (max-width: 960px) { .talk .grid2 { grid-template-columns:1fr; } .support { padding:30px 24px; } }
 
   /* faq */
   details { border-top:1px solid var(--edge); padding:20px 0; max-width:780px; }
   details:last-of-type { border-bottom:1px solid var(--edge); }
-  summary { cursor:pointer; font:600 18px/1.4 var(--display); list-style:none; display:flex; justify-content:space-between; gap:20px; }
+  summary { cursor:pointer; min-height:32px; font:600 18px/1.4 var(--display); list-style:none; display:flex; justify-content:space-between; gap:20px; }
   summary::-webkit-details-marker { display:none; }
-  summary::after { content:"+"; color:var(--gold); font-weight:400; transition:transform .2s; }
+  summary::after { content:"+"; flex:none; align-self:center; color:var(--gold); font:400 22px/1 var(--body); transition:transform .2s; }
   details[open] summary::after { transform:rotate(45deg); }
   details p { margin:12px 0 0; color:#bdb6a6; max-width:68ch; }
   details p a { color:var(--bone); }
 
   footer { padding:56px 0 70px; border-top:1px solid var(--edge); color:var(--mute); font-size:14px; }
   footer .wrap { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; align-items:center; }
+  footer .links { display:flex; flex-wrap:wrap; gap:6px 22px; }
+  footer p { margin:0; width:100%; max-width:70ch; font-size:13px; }
 
   /* ---------- responsive ---------- */
+  .onphone { display:none !important; }
   @media (max-width: 960px) {
-    .hero .wrap, .try .stage, .get .panel, .beta { grid-template-columns:1fr; }
-    .hero { padding-top:96px; }
-    .desk { max-width:640px; margin-top:10px; }
-    .try .phone-big { position:relative; top:0; }
-    .feats { grid-template-columns:1fr; gap:44px; }
-    .steps { grid-template-columns:1fr 1fr; gap:10px 0; }
-    .get .panel { padding:34px 26px; gap:34px; }
-    .beta { gap:30px; padding-top:34px; }
+    .hero { min-height:0; padding:104px 0 40px; }
+    .hero .wrap, .try .stage, .two, .plans, .talk .grid2 { grid-template-columns:minmax(0, 1fr); }
+    .desk { max-width:640px; margin:10px 0 0; }
+    .show, .show:nth-child(even) { grid-template-columns:minmax(0, 1fr); gap:24px; }
+    .show:nth-child(even) > .device { order:0; }
+    .shows { gap:64px; }
+    /* the phone stays in sight while the finger is on the buttons under it */
+    .try .phone-big { position:sticky; top:72px; z-index:3; margin:0 -24px; padding:12px 24px; background:#0d1118; }
+    .try .stage { gap:16px; }
     .bar nav a.hide-s { display:none; }
   }
   @media (max-width: 560px) {
-    .steps { grid-template-columns:1fr; }
-    .feat { grid-template-columns:64px minmax(0, 1fr); gap:16px; }
-    .glyph { width:64px; height:64px; border-radius:14px; }
-    .glyph svg { width:36px; height:36px; }
-    section { padding:84px 0; }
-    .bar nav { gap:14px; }
+    .wrap { width:calc(100% - 40px); }
+    section { padding:72px 0; }
+    .bar .wrap { height:60px; }
+    .brand-lottie { height:38px; }
+    .bar nav { gap:16px; }
+    .try .phone-big { top:60px; margin:0 -20px; padding:10px 20px; }
+    .key { padding:14px 15px; }
+    .device { padding:7px 10px; border-radius:20px; }
+    .side, .plan, .support { padding:28px 22px; border-radius:20px; }
+    .ctas .btn { width:100%; justify-content:center; text-align:center; }
+    .themeSw button { min-height:44px; } .themeSw .cols { flex-wrap:wrap; margin:4px 0 0; gap:14px; } .themeSw .cols button { width:34px; height:34px; min-height:0; }
+  }
+  /* a visitor with a phone in hand can't install a Windows program: other buttons for them */
+  @media (max-width: 960px) and (pointer:coarse) {
+    .onpc { display:none !important; }
+    .onphone { display:inline-flex !important; } .fine.onphone { display:block !important; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior:auto; }
     .hexfield, .ember, .copy, .monitor, .phone { transform:none !important; }
-    .hit.on { animation:none; }
   }
   [hidden] { display:none !important; }
-  .plans { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:-12px 0 14px; }
-  .plan { padding:14px 16px; border-radius:14px; border:1px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); font-size:14px; line-height:1.5; color:#9aa4b2; }
-  .plan b { display:block; color:#e6edf3; font-size:15px; margin-bottom:4px; }
-  .plan.pro { border-color:rgba(226,184,102,.4); background:rgba(226,184,102,.06); }
-  .plan.pro b { color:#e2b866; }
-  @media (max-width:640px) { .plans { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
 
 <header class="bar">
+ <div class="wrap">
   <a class="brand" href="#top" aria-label="NexHUD">
     <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3d58f"/><stop offset=".45" stop-color="#c99a48"/><stop offset=".7" stop-color="#8a6326"/><stop offset="1" stop-color="#e2b866"/></linearGradient></defs>
       <path d="M18 5h28l16 27-16 27H18L2 32z" fill="none" stroke="url(#g)" stroke-width="3"/><path d="M23 46V18l18 28V18" fill="none" stroke="url(#g)" stroke-width="5" stroke-linejoin="bevel"/></svg>
@@ -254,11 +234,13 @@
   <script>document.querySelector('.brand').classList.add('anim')</script>
   <nav>
     <a class="hide-s" href="#try" data-en="Try it">Спробуй</a>
-    <a class="hide-s" href="#how" data-en="How it works">Як це працює</a>
-    <a class="hide-s" href="#talk" data-en="Support">Підтримати</a>
-    <a href="#get" data-en="Download">Завантажити</a>
+    <a class="hide-s" href="#what" data-en="Features">Можливості</a>
+    <a class="hide-s" href="#price" data-en="Price">Ціна</a>
+    <a class="hide-s" href="#faq" data-en="Questions">Питання</a>
+    <a class="dl" href="#get" data-en="Install">Встановити</a>
     <button class="lang" id="langBtn" type="button">EN</button>
   </nav>
+ </div>
 </header>
 
 <main id="top">
@@ -269,12 +251,15 @@
     <div class="wrap">
       <div class="copy">
         <h1 data-en="Your phone feels every frag">Телефон, що відчуває кожен твій фраг</h1>
-        <p class="lede" data-en="NexHUD turns the phone next to your monitor into a second screen: live PC stats, and a burst of animation every time you take someone out in CS2, Dota 2 or World of Tanks.">NexHUD перетворює телефон біля монітора на другий екран: живий стан ПК і вибух анімації щоразу, коли ти когось прибираєш у CS2, Dota 2 чи World of Tanks.</p>
+        <p class="lede" data-en="Stand your phone next to the monitor. It shows how your PC is doing and bursts into animation on every kill in CS2, Dota 2, League of Legends and World of Tanks.">Постав телефон біля монітора. Він показує стан ПК і вибухає анімацією на кожне вбивство в CS2, Dota 2, League of Legends і World of Tanks.</p>
         <div class="ctas">
-          <a class="btn gold" id="dlWinTop" href="#get"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-en="Download for Windows">Завантажити для Windows</span></a>
-          <a class="btn line" href="#try" data-en="Try it right here">Спробувати тут</a>
+          <a class="btn gold onpc" id="dlWinTop" href="#get"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-en="Download for Windows">Завантажити для Windows</span></a>
+          <a class="btn line onpc" href="#try" data-en="Try it right here">Спробувати тут</a>
+          <a class="btn gold onphone" href="#try" data-en="Try it right here">Спробувати тут</a>
+          <button class="btn line onphone" id="toPc" type="button" data-en="Send the link to my PC">Надіслати посилання на ПК</button>
         </div>
-        <div class="fine" data-en="30 days of Pro free, then the free version stays forever. Windows 10/11 and any Android phone from 5.0.">30 днів Pro безкоштовно, далі безкоштовна версія лишається назавжди. Windows 10/11 і будь-який телефон на Android від 5.0.</div>
+        <div class="fine onpc" data-en="30 days with everything open, no sign-up. After that the free version stays forever.">30 днів відкрито все, без реєстрації. Далі безкоштовна версія лишається назавжди.</div>
+        <div class="fine onphone" data-en="The program itself is installed on a Windows PC, so open this page there.">Сама програма ставиться на ПК з Windows, тож відкрий цю сторінку там.</div>
       </div>
 
       <div class="desk" aria-hidden="true">
@@ -306,172 +291,131 @@
     </div>
   </section>
 
-  <!-- what it does -->
+  <!-- what it does: real screens of the program -->
   <section id="what">
     <div class="wrap">
-      <h2 data-en="One screen, everything you glance at">Один екран для всього, на що ти зиркаєш</h2>
-      <p class="intro" data-en="No alt-tab, no overlay over the game. The phone just stands there and keeps you informed.">Без alt-tab і без оверлею поверх гри. Телефон просто стоїть поруч і тримає тебе в курсі.</p>
-      <div class="feats">
-        <div class="feat">
-          <div class="glyph"><canvas id="miniCurve" width="192" height="192"></canvas></div>
-          <div><h3 data-en="Your PC, live">Твій ПК наживо</h3>
-            <p data-en="CPU, GPU, video memory, RAM, GPU temperature and network, each with a three-minute curve behind it. Plus disks and the weather for the next hours.">Процесор, відеокарта, відеопам'ять, RAM, температура GPU і мережа, у кожного крива за останні три хвилини. Плюс диски і погода на найближчі години.</p></div>
-        </div>
-        <div class="feat">
-          <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#e2b866" stroke-width="2.4"><circle cx="24" cy="24" r="14"/><path d="M24 4v10M24 34v10M4 24h10M34 24h10"/><circle cx="24" cy="24" r="2.5" fill="#e2b866"/></svg></div>
-          <div><h3 data-en="A reaction to every kill">Реакція на кожне вбивство</h3>
-            <p data-en="Kills, headshots, double kills up to ACE and Rampage, flashes, burning, round and match results. Drawn in code, so they are sharp on any screen.">Вбивства, хедшоти, мультикіли аж до ACE і Rampage, флешки, вогонь, результат раунду й матчу. Намальовані кодом, тож чіткі на будь-якому екрані.</p>
-            <div class="games"><span>Counter-Strike 2</span><span>Dota 2</span><span>World of Tanks</span></div></div>
-        </div>
-        <div class="feat">
-          <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#ff5a4a" stroke-width="2.4"><rect x="8" y="14" width="32" height="22" rx="3"/><path d="M14 22h8M14 28h5"/><circle cx="33" cy="20" r="2.5" fill="#ff5a4a" stroke="none"/><path d="M28 30h6"/></svg></div>
-          <div><h3 data-en="Bomb timer in CS2">Таймер бомби в CS2</h3>
-            <p data-en="The moment the bomb is planted, the phone starts counting down to the tenth of a second and tells you if there is still time to defuse, with a kit or without one.">Щойно бомбу закладено, телефон рахує до десятої частки секунди й підказує, чи ще встигаєш розмінувати, з кусачками чи без.</p></div>
-        </div>
-        <div class="feat">
-          <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#e2b866" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v32M24 8v32M36 8v32"/><g fill="#e2b866" stroke="none"><circle cx="12" cy="28" r="4.5"/><circle cx="24" cy="16" r="4.5"/><circle cx="36" cy="32" r="4.5"/></g></svg></div>
+      <h2 data-en="More than frags">Не лише фраги</h2>
+      <p class="intro" data-en="No alt-tab, no overlay over the game. Every screen below is a real one.">Без alt-tab і без оверлею поверх гри. Усі екрани нижче справжні.</p>
+      <div class="shows">
+        <article class="show">
+          <div class="device"><img data-shot="claude" src="img/claude-uk.webp" width="1280" height="576" loading="lazy" alt=""></div>
+          <div><h3 data-en="Claude asks, you answer from the phone">Claude питає, ти відповідаєш з телефона</h3>
+            <p data-en="When Claude Code needs permission to run a command, the edge of the phone glows red and a card with the command appears. Allow or deny it there, or at the PC as usual: the first answer counts.">Коли Claude Code просить дозволу на команду, край телефона світиться червоним і з'являється картка з цією командою. Дозволь чи відхили просто там або, як завжди, на ПК: рахується перша відповідь.</p>
+            <p data-en="The rest of the time a face shows what Claude is up to: thinking, reading, writing code, done.">Решту часу личко показує, що робить Claude: думає, читає, пише код, закінчив.</p>
+            <div class="device face"><img data-shot="face" src="img/face-uk.webp" width="1280" height="576" loading="lazy" alt=""></div></div>
+        </article>
+        <article class="show">
+          <div class="device"><img data-shot="control" src="img/control-uk.webp" width="1280" height="576" loading="lazy" alt=""></div>
           <div><h3 data-en="Sound and programs, one swipe away">Звук і програми за один свайп</h3>
-            <p data-en="Swipe left on the phone: the volume of the PC and of every program, mute for the microphone or only for Discord's one, and buttons that start your programs. No leaving the game.">Проведи пальцем справа наліво: гучність ПК і кожної програми окремо, вимкнення мікрофона або лише мікрофона Discord і кнопки запуску програм. З гри виходити не треба.</p></div>
-        </div>
-        <div class="feat">
-          <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#e2b866" stroke-width="2.4"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="m11.5 15 2.5 2.5 5-5"/><rect x="9" y="27" width="12" height="12" rx="2"/><path d="M27 15h12M27 33h12"/></svg></div>
-          <div><h3 data-en="Only what you want">Тільки те, що тобі треба</h3>
-            <p data-en="Tick the modes you use: just the PC stats, only tank effects, or everything at once. Stats for CS2 and World of Tanks matches, and games with bots can stay out of them.">Галочками вибираєш режими: лише стан ПК, лише ефекти з танків або все разом. Є статистика матчів CS2 і World of Tanks, а ігри з ботами можна не рахувати.</p></div>
-        </div>
-        <div class="feat">
-          <div class="glyph"><svg viewBox="0 0 48 48" fill="none" stroke="#ff2a48" stroke-width="2.4" style="filter:drop-shadow(0 0 3px #ff2a48)"><rect x="7" y="10" width="15" height="12" rx="3"/><rect x="26" y="10" width="15" height="12" rx="3"/><rect x="7" y="26" width="34" height="12" rx="3"/></svg></div>
-          <div><h3 data-en="Neon to match your PC">Неон під підсвітку твого ПК</h3>
-            <p data-en="Switch the dashboard to neon and pick the colour of your case lighting: red, orange, green, cyan, purple and more. The frames breathe like RGB lighting, and every number and curve glows in that colour. One tap in the settings, and you can go back to the classic look any time.">Увімкни панелі неон і вибери колір під підсвітку корпусу: червоний, помаранчевий, зелений, бірюзовий, фіолетовий та інші. Рамки «дихають», як RGB-підсвітка, а цифри й криві світяться цим кольором. Один дотик у налаштуваннях, і будь-коли можна повернути класичний вигляд.</p>
-            <a class="themeTry" href="#try" data-en="See it in the demo">Подивитися в демо</a></div>
-        </div>
+            <p data-en="The volume of the PC and of every program, mute for the microphone or only for Discord's one, and buttons that start your programs. No leaving the game.">Гучність ПК і кожної програми окремо, вимкнення мікрофона або лише мікрофона Discord, кнопки запуску програм. З гри виходити не треба.</p></div>
+        </article>
+        <article class="show">
+          <div class="device"><img data-shot="bomb" src="img/bomb-uk.webp" width="1280" height="576" loading="lazy" alt=""></div>
+          <div><h3 data-en="Bomb timer in CS2">Таймер бомби в CS2</h3>
+            <p data-en="The moment the bomb is planted, the phone counts down to the tenth of a second and tells you if there is still time to defuse, with a kit or without one.">Щойно бомбу закладено, телефон рахує до десятої частки секунди й підказує, чи ще встигаєш розмінувати, зі щипцями чи без.</p></div>
+        </article>
+        <article class="show">
+          <div class="device"><img data-shot="hud" src="img/hud-uk.webp" width="1280" height="576" loading="lazy" alt=""></div>
+          <div><h3 data-en="Your PC, live, in your colours">Твій ПК наживо, у твоїх кольорах</h3>
+            <p data-en="Load and temperature of the processor and the graphics card, memory, network, disks and the weather. Five looks, and neon in the colour of your case lighting.">Навантаження й температура процесора та відеокарти, пам'ять, мережа, диски й погода. П'ять виглядів і неон під колір підсвітки корпусу.</p>
+            <a class="themeTry" href="#try" data-en="Try the neon in the demo">Подивитися неон у демо</a></div>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- how: a real sequence -->
-  <section id="how">
-    <div class="wrap">
-      <h2 data-en="Set up in five minutes">Налаштування за п'ять хвилин</h2>
-      <p class="intro" data-en="Everything runs in your home Wi‑Fi. Nothing about your games goes to the internet.">Усе працює у твоєму домашньому Wi‑Fi. Нічого про твої ігри не йде в інтернет.</p>
-      <ol class="steps">
-        <li><h3 data-en="Install on the PC">Встанови на ПК</h3><p data-en="Run the installer. It finds CS2, Dota 2 and World of Tanks by itself and connects them.">Запусти інсталятор. Він сам знайде CS2, Dota 2 і World of Tanks і підключить їх.</p></li>
-        <li><h3 data-en="Install the app">Постав застосунок</h3><p data-en="Point the phone camera at the QR code the installer shows and install the app.">Наведи камеру телефона на QR-код в інсталяторі й встанови застосунок.</p></li>
-        <li><h3 data-en="Connect">Підключи</h3><p data-en="Open the app. It finds your PC on the Wi‑Fi by itself.">Відкрий застосунок. Він сам знайде твій ПК у Wi‑Fi.</p></li>
-        <li><h3 data-en="Play">Грай</h3><p data-en="Put the phone next to the monitor. The rest happens on its own.">Постав телефон біля монітора. Решта відбувається сама.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <!-- download -->
+  <!-- install: the PC, then the phone. #get, #install and #beta are linked from outside, keep them -->
   <section class="get" id="get">
     <div class="wrap">
-      <div class="panel">
-        <div>
-          <h2 data-en="Get NexHUD">Отримай NexHUD</h2>
-          <p class="intro" style="margin-bottom:30px" data-en="The first 30 days everything is open. Install it, play a match and tell us what to add.">Перші 30 днів відкрито все. Встанови, зіграй матч і розкажи, що додати.</p>
-          <div class="plans">
-            <div class="plan"><b data-en="Free, forever">Безкоштовно, назавжди</b><span data-en="PC info, the clock with weather, the photo frame, start with Windows, lite mode for weak phones.">Інфо про ПК, годинник з погодою, фоторамка, автозапуск, lite-режим для слабких телефонів.</span></div>
-            <div class="plan pro"><b data-en="Pro · 30-day trial">Pro · 30 днів пробно</b><span data-en="Game effects and stats (Dota 2, CS2, WoT, LoL), the Claude face and permissions from the phone, Neon, Cyber HUD and Widgets looks, card editor, PC sound and control panel.">Ефекти й статистика в іграх (Dota 2, CS2, WoT, LoL), личко Claude і дозволи з телефона, вигляди Неон, Кібер-HUD і Віджети, налаштування плашок, звук ПК і панель керування.</span></div>
-          </div>
-          <p style="margin:0 0 26px;font-size:14px;color:var(--mute)" data-en-html="Took part in testing? Write to nexhudapp@gmail.com: testers get a forever Pro key. Used NexHUD before Pro? Until 31 January it's 50% off with the code EARLY50. Refund within 14 days, no questions: &lt;a href=&quot;terms.html&quot;&gt;terms&lt;/a&gt;.">Брав участь у тестуванні? Напиши на <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>: тестери отримують вічний ключ Pro. Користувався NexHUD до появи Pro? До 31 січня −50% з кодом <b>EARLY50</b>. Повернення грошей протягом 14 днів, без питань: <a href="terms.html">умови</a>.</p>
-          <div class="ctas">
-            <a class="btn gold" id="dlWin" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-en="Download for Windows · 25 MB">Завантажити для Windows · 25 МБ</span></a>
-            <a class="btn line" href="#beta"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 3.3v17.4c0 .7.8 1.1 1.4.7l13.4-8.6c.6-.4.6-1.2 0-1.6L6.400 2.600C5.800 2.200 5 2.600 5 3.300z"/></svg><span data-en="Android app · Google Play beta">Застосунок для Android · бета в Google Play</span></a>
-          </div>
-          <div class="note" data-en-html="&lt;b&gt;Windows may warn about a new program.&lt;/b&gt; That is normal for a program without a paid signature. &lt;a href=&quot;#install&quot;&gt;How to install, step by step&lt;/a&gt;.">
-            <b>Windows може попередити про нову програму.</b> Для програми без платного підпису це нормально. <a href="#install">Як встановити, крок за кроком</a>.</div>
-        </div>
-        <div>
-          <h3 style="font:600 18px var(--display);margin:6px 0 18px" data-en="What you need">Що потрібно</h3>
-          <ul class="req">
-            <li data-en="A PC with Windows 10 or 11">ПК з Windows 10 або 11</li>
-            <li data-en="A phone with Android 7 or newer, an old one works fine">Телефон з Android 7 або новішим, старий теж підійде</li>
-            <li data-en="PC and phone on the same Wi‑Fi">ПК і телефон в одній мережі Wi‑Fi</li>
-            <li data-en="Any graphics card for the GPU readings: NVIDIA, AMD Radeon or Intel">Будь-яка відеокарта для показників GPU: NVIDIA, AMD Radeon або Intel</li>
-          </ul>
-        </div>
-        <div class="beta" id="beta">
-          <div>
-            <h3 data-en="Join the Google Play beta test">Приєднуйся до бета-тесту в Google Play</h3>
-            <p data-en="To open NexHUD to everyone, Google asks for at least 12 testers who stay in the test for 14 days in a row. Help us get there: anyone can join, no approval needed, and the app installs and updates from Google Play.">Щоб відкрити NexHUD для всіх, Google вимагає щонайменше 12 тестерів, які лишаються в тесті 14 днів поспіль. Допоможи нам: приєднатися може будь-хто, без схвалення, а застосунок ставиться й оновлюється з Google Play.</p>
-            <div class="ctas">
-              <a class="btn gold" id="betaGroup" href="https://groups.google.com/g/nexhud-beta/about" target="_blank" rel="noopener"><span data-en="1. Join the group">1. Приєднатися до групи</span></a>
-              <a class="btn line" id="betaJoin" href="https://play.google.com/apps/testing/com.phonedash.app" target="_blank" rel="noopener"><span data-en="2. Become a tester">2. Стати тестером</span></a>
-            </div>
-            <div class="hint2" data-en-html="Step 2 says the app is not available? Google is still opening access for the group, try again later. Questions: &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;. Other members don&#x27;t see your address.">Крок 2 пише, що застосунок недоступний? Google ще відкриває доступ для групи, спробуй пізніше. Питання: <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>. Інші учасники не бачать твоєї адреси.</div>
-          </div>
-          <ol>
-            <li><b data-en="Join the group">Приєднайся до групи</b><span data-en-html="Open «NexHUD Beta» on Google Groups with the same Gmail that Google Play uses on your phone, and press «Join group». No such button? Press «Sign in» at the top right first.">Відкрий «NexHUD Beta» в Google Групах з того Gmail, з яким працює Google Play на телефоні, і натисни «Приєднатися до групи». Немає такої кнопки? Спершу натисни «Увійти» вгорі праворуч.</span></li>
-            <li><b data-en="Become a tester">Стань тестером</b><span data-en-html="Open the test page with the same Gmail and agree to become a tester.">Відкрий сторінку тесту з того самого Gmail і погодься стати тестером.</span></li>
-            <li><b data-en="Install from Google Play">Встанови з Google Play</b><span data-en-html="If you already have NexHUD from an APK file, remove it first: the two versions can&#x27;t replace each other.">Якщо NexHUD уже стоїть з APK-файлу, спершу видали його: ці версії не встановлюються одна поверх одної.</span></li>
-            <li><b data-en="Stay for 14 days">Залишся на 14 днів</b><span data-en-html="Use NexHUD, don&#x27;t leave the test and tell us what to fix. The program for the PC is still needed, download it above.">Користуйся NexHUD, не виходь з тесту й пиши, що виправити. Програма для ПК теж потрібна, вона вище.</span></li>
+      <h2 data-en="Set up in five minutes">Налаштування за п'ять хвилин</h2>
+      <p class="intro" data-en="First the program on the PC, then the app on the phone. They find each other on your home Wi‑Fi by themselves.">Спершу програма на ПК, потім застосунок на телефон. У домашньому Wi‑Fi вони знайдуть одне одного самі.</p>
+      <div class="two">
+        <div class="side" id="install">
+          <h3 data-en="On the PC">На ПК</h3>
+          <p class="need" data-en="Windows 10 or 11, any graphics card">Windows 10 або 11, будь-яка відеокарта</p>
+          <a class="btn gold" id="dlWin" href="#"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-en="Download for Windows · 25 MB">Завантажити для Windows · 25 МБ</span></a>
+          <ol class="steps">
+            <li><b data-en="Run the installer">Запусти інсталятор</b><span data-en="It needs no admin rights and connects CS2, Dota 2, League of Legends and World of Tanks by itself.">Права адміністратора не потрібні. Він сам підключить CS2, Dota 2, League of Legends і World of Tanks.</span></li>
+            <li><b data-en="A blue Windows window?">З'явилося синє вікно Windows?</b><span data-en-html="Click &lt;b&gt;More info&lt;/b&gt;, then &lt;b&gt;Run anyway&lt;/b&gt;. Windows says this about every new program without a paid signature.">Натисни <b>Докладніше</b>, потім <b>Виконати все одно</b>. Так Windows зустрічає кожну нову програму без платного підпису.</span></li>
+            <li><b data-en="Allow private networks">Дозволь приватні мережі</b><span data-en="If Windows asks about network access, this is what lets the phone find the PC.">Якщо Windows запитає про доступ до мережі. Без цього телефон не знайде ПК.</span></li>
           </ol>
+          <details class="help"><summary data-en="The browser or the antivirus blocks the file">Браузер або антивірус блокує файл</summary>
+            <p data-en-html="&lt;b&gt;Chrome or Edge&lt;/b&gt; says the file isn't commonly downloaded: open the downloads list (arrow icon), click the file and choose &lt;b&gt;Keep&lt;/b&gt; or &lt;b&gt;Download anyway&lt;/b&gt;.">Якщо <b>Chrome або Edge</b> пише, що файл зазвичай не завантажують, відкрий список завантажень (значок стрілки), натисни на файл і вибери <b>Зберегти</b> або <b>Усе одно завантажити</b>.</p>
+            <p data-en-html="&lt;b&gt;Defender or another antivirus&lt;/b&gt; removed the file by mistake: open Windows Security → Virus &amp;amp; threat protection → Protection history, pick NexHUD and choose &lt;b&gt;Restore&lt;/b&gt;. Every installer is scanned by an antivirus before release, and new versions are sent to Microsoft for review. Please tell us about it: &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;.">Якщо <b>Defender чи інший антивірус</b> помилково видалив файл, відкрий Безпека Windows → Захист від вірусів і загроз → Журнал захисту, вибери NexHUD і натисни <b>Відновити</b>. Перед випуском кожен інсталятор перевіряється антивірусом, а нові версії ми надсилаємо на перевірку в Microsoft. Напиши нам про це: <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>.</p></details>
+        </div>
+        <div class="side" id="beta">
+          <h3 data-en="On the phone">На телефоні</h3>
+          <p class="need" data-en="Android 7 or newer, an old phone works fine">Android 7 або новіший, старий телефон теж підійде</p>
+          <div class="ctas">
+            <a class="btn line" id="betaGroup" href="https://groups.google.com/g/nexhud-beta/about" target="_blank" rel="noopener"><span data-en="1. Join the group">1. Приєднатися до групи</span></a>
+            <a class="btn line" id="betaJoin" href="https://play.google.com/apps/testing/com.phonedash.app" target="_blank" rel="noopener"><span data-en="2. Become a tester">2. Стати тестером</span></a>
+          </div>
+          <ol class="steps">
+            <li><b data-en="Join the group">Приєднайся до групи</b><span data-en="Use the same Gmail as Google Play on your phone. No «Join group» button? Sign in at the top right first.">З того Gmail, з яким працює Google Play на телефоні. Немає кнопки «Приєднатися до групи»? Спершу увійди вгорі праворуч.</span></li>
+            <li><b data-en="Become a tester and install">Стань тестером і встанови</b><span data-en="Agree on the test page and follow its link to Google Play. The page says the app is not available? Google is still opening access, try again later.">Погодься на сторінці тесту й перейди з неї в Google Play. Пише, що застосунок недоступний? Google ще відкриває доступ, спробуй пізніше.</span></li>
+            <li><b data-en="Open NexHUD">Відкрий NexHUD</b><span data-en="It finds the PC on the same Wi‑Fi. Put the phone next to the monitor and play.">Він сам знайде ПК у тому ж Wi‑Fi. Став телефон біля монітора і грай.</span></li>
+          </ol>
+          <details class="help"><summary data-en="Why a beta test, and what if there is no Wi‑Fi">Чому бета-тест і що робити без Wi‑Fi</summary>
+            <p data-en="To open the app to everyone, Google asks for at least 12 testers who stay in the test for 14 days in a row. Anyone can join, without approval, and other members don't see your address. Please stay for the 14 days: that is what helps us most.">Щоб відкрити застосунок для всіх, Google вимагає щонайменше 12 тестерів, які лишаються в тесті 14 днів поспіль. Приєднатися може будь-хто, без схвалення, інші учасники не бачать твоєї адреси. Залишся на ці 14 днів: це допоможе найбільше.</p>
+            <p data-en="Already have NexHUD from an APK file? Remove it first: the two versions can't replace each other.">NexHUD уже стоїть з APK-файлу? Спершу видали його: ці версії не встановлюються одна поверх одної.</p>
+            <p data-en-html="&lt;b&gt;No Wi‑Fi?&lt;/b&gt; Connect the phone to the PC with a USB cable, turn on USB tethering on it and type the address from the NexHUD menu next to the clock (the line «Over the USB cable»)."><b>Немає Wi‑Fi?</b> З'єднай телефон з ПК кабелем USB, увімкни на ньому «USB-модем» і впиши адресу з меню NexHUD біля годинника (рядок «Через кабель USB»).</p></details>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- install: step by step, with the Windows / Android warnings explained -->
-  <section id="install" style="padding-top:40px">
+  <!-- free and Pro. The price comes from download/shop.json, the same file the program reads -->
+  <section id="price">
     <div class="wrap">
-      <h2 data-en="How to install">Як встановити</h2>
-      <p class="intro" data-en="NexHUD is new and not signed with a paid certificate yet, so Windows warns about it the way it warns about any new program. Here is what to press.">NexHUD новий і ще не підписаний платним сертифікатом, тому Windows попереджає про нього, як про будь-яку нову програму. Ось що натискати.</p>
-      <h3 class="osTitle" data-en="Windows (PC)">Windows (ПК)</h3>
-      <ol class="steps">
-        <li><h3 data-en="Download">Завантаж</h3><p data-en-html="Click «Download for Windows». If Chrome or Edge says the file «isn&#x27;t commonly downloaded», open the downloads list (arrow icon), click the file and choose &lt;b&gt;«Keep»&lt;/b&gt; / &lt;b&gt;«Download anyway»&lt;/b&gt;.">Натисни «Завантажити для Windows». Якщо Chrome або Edge пише, що файл «зазвичай не завантажують», відкрий список завантажень (значок стрілки), натисни на файл і вибери <b>«Зберегти»</b> / <b>«Усе одно завантажити»</b>.</p></li>
-        <li><h3 data-en="The blue SmartScreen window">Синє вікно SmartScreen</h3><p data-en-html="Windows may show «Windows protected your PC». This is not a virus found: SmartScreen says this about every new program without a paid signature. Click &lt;b&gt;«More info»&lt;/b&gt;, then &lt;b&gt;«Run anyway»&lt;/b&gt;.">Windows може показати «Windows захистив ваш ПК». Це не знайдений вірус: так SmartScreen реагує на кожну нову програму без платного підпису. Натисни <b>«Докладніше»</b>, потім <b>«Виконати все одно»</b>.</p></li>
-        <li><h3 data-en="Install">Встанови</h3><p data-en-html="The installer sets NexHUD up for your user, no admin rights needed, and connects CS2, Dota 2, League of Legends and World of Tanks by itself. NexHUD starts with Windows; its icon sits next to the clock.">Інсталятор ставить NexHUD для твого користувача, без прав адміністратора, і сам підключає CS2, Dota 2, League of Legends і World of Tanks. NexHUD запускатиметься разом з Windows, його значок буде біля годинника.</p></li>
-        <li><h3 data-en="Allow the network">Дозволь мережу</h3><p data-en-html="If Windows asks about network access, allow &lt;b&gt;«Private networks»&lt;/b&gt;: that lets the phone find the PC on your Wi‑Fi.">Якщо Windows запитає про доступ до мережі, дозволь <b>«Приватні мережі»</b>: так телефон зможе знайти ПК у твоєму Wi‑Fi.</p></li>
-      </ol>
-      <h3 class="osTitle" data-en="Android (phone)">Android (телефон)</h3>
-      <ol class="steps">
-        <li><h3 data-en="Join the beta test">Приєднайся до бета-тесту</h3><p data-en-html="While the app is in a closed test, it comes only from Google Play. &lt;a href=&quot;https://groups.google.com/g/nexhud-beta/about&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;Join the group&lt;/a&gt; with the Gmail of your phone.">Поки триває закритий тест, застосунок доступний лише в Google Play. <a href="https://groups.google.com/g/nexhud-beta/about" target="_blank" rel="noopener">Приєднайся до групи</a> з Gmail свого телефона.</p></li>
-        <li><h3 data-en="Become a tester">Стань тестером</h3><p data-en-html="Open &lt;a href=&quot;https://play.google.com/apps/testing/com.phonedash.app&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;the test page&lt;/a&gt; with the same Gmail and agree to become a tester.">Відкрий <a href="https://play.google.com/apps/testing/com.phonedash.app" target="_blank" rel="noopener">сторінку тесту</a> з того самого Gmail і погодься стати тестером.</p></li>
-        <li><h3 data-en="Install from Google Play">Встанови з Google Play</h3><p data-en-html="Follow the link to Google Play on that page. The QR code in the PC program leads to the same steps.">Перейди на тій сторінці за посиланням у Google Play. QR-код у програмі для ПК веде до цих самих кроків.</p></li>
-        <li><h3 data-en="Connect">Підключи</h3><p data-en-html="Open NexHUD on the phone: it finds the PC on the same Wi‑Fi by itself. No Wi‑Fi? Connect the phone to the PC with a USB cable, turn on &lt;b&gt;«USB tethering»&lt;/b&gt; on it and type the address from the NexHUD menu next to the clock (the line «Over the USB cable»).">Відкрий NexHUD на телефоні: він сам знайде ПК у тому ж Wi‑Fi. Немає Wi‑Fi? З'єднай телефон з ПК кабелем USB, увімкни на ньому <b>«USB-модем»</b> і впиши адресу з меню NexHUD біля годинника (рядок «Через кабель USB»).</p></li>
-      </ol>
-      <div class="note defender" data-en-html="&lt;b&gt;Antivirus and Microsoft Defender.&lt;/b&gt; Before release every installer is scanned by an antivirus: no threats found. New versions are also sent to Microsoft for review. If Defender or another antivirus ever removes the file by mistake, open &lt;b&gt;Windows Security → Virus &amp;amp; threat protection → Protection history&lt;/b&gt;, pick NexHUD and choose &lt;b&gt;«Restore»&lt;/b&gt; (other antiviruses have a similar quarantine list), and please write to us at &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;.">
-        <b>Антивірус і Microsoft Defender.</b> Перед випуском кожен інсталятор перевіряється антивірусом: загроз не виявлено. Нові версії ми також надсилаємо на перевірку в Microsoft. Якщо Defender чи інший антивірус колись помилково видалить файл, відкрий <b>Безпека Windows → Захист від вірусів і загроз → Журнал захисту</b>, вибери NexHUD і натисни <b>«Відновити»</b> (в інших антивірусах є схожий список карантину), а також напиши нам на <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>.</div>
-    </div>
-  </section>
-
-  <!-- feedback and support -->
-  <section class="talk" id="talk" style="padding-top:40px">
-    <div class="wrap grid2">
-      <div class="ask">
-        <h2 data-en="What's missing?">Чого не вистачає?</h2>
-        <p class="intro" style="margin-bottom:28px" data-en="Another game, a new animation, a screen you would keep on the phone all day: write it down. Early access is shaped by what players ask for.">Ще одна гра, нова анімація, екран, який ти тримав би на телефоні весь день: напиши. Ранній доступ складається з того, про що просять гравці.</p>
-        <div class="ctas">
-          <a class="btn gold" id="ideaBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span data-en="Suggest a feature">Запропонувати функцію</span></a>
-          <a class="btn line" id="bugBtn" href="#" target="_blank" rel="noopener"><span data-en="Report a problem">Повідомити про проблему</span></a>
-        </div>
-        <div class="hint2" data-en="Opens a short form on GitHub (a free account is needed). Everyone can see and upvote ideas there. Without GitHub: write to nexhudapp@gmail.com">Відкриється коротка форма на GitHub (потрібен безкоштовний акаунт). Там ідеї бачать усі й можуть за них голосувати. Без GitHub: пиши на <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a></div>
+      <h2 data-en="Free forever, Pro if you like it">Безкоштовно назавжди, Pro за бажанням</h2>
+      <p class="intro" data-en="The first 30 days everything is open, no card needed. Then you choose.">Перші 30 днів відкрито все, картка не потрібна. Потім вирішуєш сам.</p>
+      <div class="plans">
+        <div class="plan"><h3 data-en="Free">Безкоштовна</h3><div class="cost">0 zł</div>
+          <ul><li data-en="Load and temperatures of your PC">Навантаження й температури ПК</li><li data-en="Clock with weather">Годинник з погодою</li><li data-en="Photo frame">Фоторамка</li><li data-en="Start with Windows">Запуск разом з Windows</li><li data-en="Lite mode for weak phones">Lite-режим для слабких телефонів</li></ul></div>
+        <div class="plan pro"><h3>Pro</h3><div class="cost"><span id="proPrice"></span><small data-en="one payment, no subscription">одна оплата, без підписки</small></div>
+          <ul><li data-en="Everything in the free version">Усе з безкоштовної версії</li><li data-en="Effects and stats for CS2, Dota 2, LoL and World of Tanks">Ефекти й статистика для CS2, Dota 2, LoL і World of Tanks</li><li data-en="Claude's face and permissions from the phone">Личко Claude і дозволи з телефона</li><li data-en="PC sound and the control panel">Звук ПК і панель керування</li><li data-en="Neon, Cyber HUD and Widgets looks, card editor">Вигляди Неон, Кібер-HUD і Віджети, редактор плашок</li></ul></div>
       </div>
-      <div class="support">
-        <div class="hex"></div>
-        <h3 data-en="Support the project">Підтримай проєкт</h3>
-        <p data-en="NexHUD is made by one person in spare time. The free version stays free; if the phone next to your monitor makes your games better, a coffee helps the next game and the next animation happen sooner.">NexHUD робить одна людина у вільний час. Безкоштовна версія лишається безкоштовною. Якщо телефон біля монітора робить твої ігри кращими, кава допоможе швидше додати наступну гру й наступну анімацію.</p>
-        <div class="ctas">
-          <a class="btn line" id="donateBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.2 5 6.6 5c2 0 3.4 1.1 4.4 2.5C12 6.1 13.4 5 15.4 5c3.4 0 5.4 3.6 4.1 6.8C19.5 16.4 12 21 12 21z"/></svg><span id="donateText" data-en="Monobank (UAH)">Monobank (₴)</span></a>
-          <a class="btn gold" id="kofiBtn" href="#" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h13v5a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V8zM17 9h1.5a2.5 2.5 0 0 1 0 5H17"/></svg><span data-en="Ko-fi (card, PayPal)">Ko-fi (картка, PayPal)</span></a>
-        </div>
-        <div class="hint2" data-en="Monobank is the quickest from Ukraine; Ko-fi takes cards and PayPal from anywhere.">З України найпростіше через Monobank. Ko-fi приймає картки й PayPal з будь-якої країни.</div>
-      </div>
+      <p class="hint2" data-en-html="The key never expires and works on 3 PCs. Refund within 14 days, no questions: &lt;a href=&quot;terms.html&quot;&gt;terms&lt;/a&gt;. Used NexHUD before Pro? Until 31 January it's 50% off with the code &lt;b&gt;EARLY50&lt;/b&gt;. Took part in testing? Write to &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;: testers get a forever Pro key.">Ключ безстроковий і працює на 3 ПК. Повернення грошей протягом 14 днів, без питань: <a href="terms.html">умови</a>. Користувався NexHUD до появи Pro? До 31 січня −50% з кодом <b>EARLY50</b>. Брав участь у тестуванні? Напиши на <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a>: тестери отримують вічний ключ Pro.</p>
     </div>
   </section>
 
   <!-- faq -->
-  <section id="faq" style="padding-top:40px">
+  <section id="faq">
     <div class="wrap">
       <h2 data-en="Questions">Питання</h2>
       <details><summary data-en="Can I get banned for this?">Чи можуть за це забанити?</summary>
-        <p data-en="CS2 and Dota 2 data comes through Game State Integration, the official channel Valve made for tools like this. It only reports what you already see on your own screen. World of Tanks works through a regular client mod.">Дані CS2 і Dota 2 йдуть через Game State Integration, офіційний канал, який Valve зробила саме для таких програм. Він повідомляє лише те, що ти й так бачиш на своєму екрані. World of Tanks працює через звичайний мод клієнта.</p></details>
+        <p data-en="CS2 and Dota 2 data comes through Game State Integration, the official channel Valve made for tools like this. It only reports what you already see on your own screen. League of Legends has its own local data channel from Riot. World of Tanks works through a regular client mod.">Дані CS2 і Dota 2 йдуть через Game State Integration, офіційний канал, який Valve зробила саме для таких програм. Він повідомляє лише те, що ти й так бачиш на своєму екрані. У League of Legends є власний локальний канал даних від Riot. World of Tanks працює через звичайний мод клієнта.</p></details>
       <details><summary data-en="Does it slow the game down?">Чи гальмує це гру?</summary>
         <p data-en="No. On the PC it reads the stats once a second and waits for game events; all drawing happens on the phone.">Ні. На ПК програма раз на секунду читає показники й чекає подій від гри, а все малювання відбувається на телефоні.</p></details>
       <details><summary data-en="Does it send my data anywhere?">Чи відправляє вона кудись мої дані?</summary>
-        <p data-en="Your stats and match data stay between your PC and your phone. The only outside requests are for the weather.">Показники і дані матчів лишаються між твоїм ПК і телефоном. Назовні йдуть лише запити погоди.</p></details>
-      <details><summary data-en="Will it be on Google Play?">Чи буде в Google Play?</summary>
-        <p data-en-html="Yes. A closed beta test is already running there: &lt;a href=&quot;#beta&quot;&gt;how to join&lt;/a&gt;.">Так. Там уже йде закритий бета-тест: <a href="#beta">як приєднатися</a>.</p></details>
+        <p data-en-html="Your stats and match data stay between your PC and your phone. What goes to the internet (weather, updates, checking a Pro key) is listed in the &lt;a href=&quot;privacy.html&quot;&gt;privacy policy&lt;/a&gt;.">Показники і дані матчів лишаються між твоїм ПК і телефоном. Що саме йде в інтернет (погода, оновлення, перевірка ключа Pro), описано в <a href="privacy.html">політиці конфіденційності</a>.</p></details>
+      <details><summary data-en="Does it work with an iPhone?">Чи працює з iPhone?</summary>
+        <p data-en="There is only an Android app for now. An old Android phone from a drawer is enough.">Поки що застосунок є лише для Android. Вистачить і старого Android-телефона з шухляди.</p></details>
+      <details><summary data-en="Will it be on Google Play for everyone?">Чи буде в Google Play для всіх?</summary>
+        <p data-en-html="Yes, after the closed beta test that is running now: &lt;a href=&quot;#beta&quot;&gt;how to join&lt;/a&gt;.">Так, після закритого бета-тесту, який триває зараз: <a href="#beta">як приєднатися</a>.</p></details>
+    </div>
+  </section>
+
+  <!-- feedback and support -->
+  <section class="talk" id="talk">
+    <div class="wrap grid2">
+      <div class="ask">
+        <h2 data-en="What's missing?">Чого не вистачає?</h2>
+        <p class="intro" data-en="Another game, a new animation, a screen you would keep on the phone all day: write it down.">Ще одна гра, нова анімація, екран, який ти тримав би на телефоні весь день: напиши.</p>
+        <div class="ctas">
+          <a class="btn line" id="ideaBtn" href="#" target="_blank" rel="noopener"><span data-en="Suggest a feature">Запропонувати функцію</span></a>
+          <a class="btn line" id="bugBtn" href="#" target="_blank" rel="noopener"><span data-en="Report a problem">Повідомити про проблему</span></a>
+        </div>
+        <div class="hint2" data-en-html="Opens a short form on GitHub (a free account is needed). Without GitHub: &lt;a href=&quot;mailto:nexhudapp@gmail.com&quot;&gt;nexhudapp@gmail.com&lt;/a&gt;">Відкриється коротка форма на GitHub (потрібен безкоштовний акаунт). Без GitHub: <a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a></div>
+      </div>
+      <div class="support">
+        <h3 data-en="Support the project">Підтримай проєкт</h3>
+        <p data-en="NexHUD is made by one person in spare time. A coffee helps the next game and the next animation happen sooner.">NexHUD робить одна людина у вільний час. Кава допоможе швидше додати наступну гру й наступну анімацію.</p>
+        <div class="ctas">
+          <a class="btn line" id="donateBtn" href="#" target="_blank" rel="noopener"><span id="donateText" data-en="Monobank (UAH)">Monobank (₴)</span></a>
+          <a class="btn line" id="kofiBtn" href="#" target="_blank" rel="noopener"><span data-en="Ko-fi (card, PayPal)">Ko-fi (картка, PayPal)</span></a>
+        </div>
+      </div>
     </div>
   </section>
 </main>
@@ -479,7 +423,8 @@
 <footer>
   <div class="wrap">
     <span>© 2026 bVd. NexHUD</span>
-    <span><a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a> &nbsp; <a href="#talk" data-en="Suggest a feature">Запропонувати функцію</a> &nbsp; <a href="privacy.html" data-en="Privacy policy">Політика конфіденційності</a> &nbsp; <a href="terms.html" data-en="Terms and refunds">Умови й повернення</a></span>
+    <span class="links"><a href="mailto:nexhudapp@gmail.com">nexhudapp@gmail.com</a><a href="privacy.html" data-en="Privacy policy">Політика конфіденційності</a><a href="terms.html" data-en="Terms and refunds">Умови й повернення</a></span>
+    <p data-en="NexHUD is an independent project. It is not affiliated with Valve, Riot Games, Wargaming, Discord or Anthropic; the names belong to their owners.">NexHUD незалежний проєкт і не пов'язаний з Valve, Riot Games, Wargaming, Discord чи Anthropic. Назви належать їхнім власникам.</p>
   </div>
 </footer>
 
@@ -518,13 +463,28 @@ document.getElementById('kofiBtn').href = KOFI_URL;
 if (DONATE_URL) donateBtn.href = DONATE_URL;
 else { donateBtn.setAttribute('aria-disabled', 'true'); donateBtn.removeAttribute('href'); document.getElementById('donateText').textContent = T('Посилання скоро з\'явиться', 'Link coming soon'); }
 document.getElementById('dlWinTop').href = DOWNLOAD_WIN;
+// the screens on the page are taken in both languages
+if (LANG === 'en') document.querySelectorAll('img[data-shot]').forEach(i => { i.src = 'img/' + i.dataset.shot + '-en.webp'; });
+// the bar gets a background as soon as something can slide under it
+const bar = document.querySelector('.bar'), barLook = () => bar.classList.toggle('solid', scrollY > 24);
+addEventListener('scroll', barLook, { passive: true }); barLook();
+// a phone can't install the Windows program: share the address, or copy it where sharing is not possible
+const toPc = document.getElementById('toPc');
+toPc.addEventListener('click', async () => {
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) await navigator.share({ title: 'NexHUD', url });
+    else { await navigator.clipboard.writeText(url); toPc.textContent = T('Посилання скопійовано', 'Link copied'); }
+  } catch (e) { if (e.name !== 'AbortError') toPc.textContent = url.replace(/^https?:\/\//, ''); }
+});
+fetch('download/shop.json').then(r => r.json()).then(j => { document.getElementById('proPrice').textContent = j.price || ''; }).catch(() => {});
 for (const id of ['dlWin', 'dlWinTop']) document.getElementById(id).setAttribute('download', '');
 if (GOATCOUNTER) {
   const gc = document.createElement('script');
   gc.async = true; gc.src = 'https://gc.zgo.at/count.js'; gc.dataset.goatcounter = 'https://' + GOATCOUNTER + '.goatcounter.com/count';
   document.head.appendChild(gc);
   const ev = name => () => window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: name, title: name, event: true });
-  for (const [id, name] of [['dlWin', 'download-windows'], ['dlWinTop', 'download-windows'], ['betaGroup', 'beta-group'], ['betaJoin', 'beta-join']])
+  for (const [id, name] of [['dlWin', 'download-windows'], ['dlWinTop', 'download-windows'], ['betaGroup', 'beta-group'], ['betaJoin', 'beta-join'], ['toPc', 'link-to-pc']])
     document.getElementById(id).addEventListener('click', ev(name));
 }
 
@@ -571,6 +531,11 @@ const PADS = [
     ['Rampage', { kind: 'multi', title: 'RAMPAGE!', sub: 'mega kill', level: 5 }],
     ['Godlike', { kind: 'streak', title: 'GODLIKE', sub: T('серія: 9 вбивств', 'streak: 9 kills'), level: 5 }],
   ]},
+  { game: 'League of Legends', keys: [
+    ['Pentakill', { kind: 'l_multi', title: 'PENTAKILL!', sub: T('5 вбивств поспіль', '5 kills in a row'), level: 5 }],
+    [T('Вежа', 'Turret'), { kind: 'l_tower', title: T('ВЕЖУ ЗНИЩЕНО', 'TURRET DESTROYED') }],
+    [T('Барон', 'Baron'), { kind: 'l_baron', title: 'BARON NASHOR', sub: T('Барон Нашор', 'Baron Nashor'), level: 4, v: 'baron' }],
+  ]},
   { game: 'World of Tanks', keys: [
     [T('Пробиття', 'Penetration'), { kind: 'w_pen', title: T('ПРОБИТТЯ!', 'PENETRATION!'), sub: '−340 · T-34-85' }],
     [T('Рикошет', 'Ricochet'), { kind: 'w_ric', title: T('РИКОШЕТ', 'RICOCHET'), sub: 'Tiger II' }],
@@ -587,7 +552,7 @@ for (const p of PADS) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'key'; b.textContent = label;
     b.onclick = () => {
       if (fx.bomb) send(tryDash, { type: 'bomb', left: 20, kit: false });
-      send(tryDash, { type: 'fx', kind: fx.kind, title: fx.title, sub: fx.sub || '', level: fx.level || 1 });
+      send(tryDash, { type: 'fx', kind: fx.kind, title: fx.title, sub: fx.sub || '', level: fx.level || 1, v: fx.v });
       b.classList.add('fired'); setTimeout(() => b.classList.remove('fired'), 300);
     };
     keys.appendChild(b);
@@ -827,22 +792,6 @@ if (!reduced) {
   const onScroll = () => root.style.setProperty('--px', Math.min(1, scrollY / innerHeight).toFixed(3));
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 }
-
-// ---------- the small live curve next to "Your PC, live" ----------
-(() => {
-  const c = document.getElementById('miniCurve'), g = c.getContext('2d'), pts = [];
-  for (let i = 0; i < 60; i++) pts.push(50 + 25 * Math.sin(i / 6) + Math.random() * 12);
-  const draw = () => {
-    g.clearRect(0, 0, 192, 192);
-    g.beginPath(); pts.forEach((v, i) => { const x = i / (pts.length - 1) * 192, y = 176 - v * 1.6; i ? g.lineTo(x, y) : g.moveTo(x, y); });
-    g.strokeStyle = '#58a6ff'; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
-    g.lineTo(192, 192); g.lineTo(0, 192); g.closePath();
-    const gr = g.createLinearGradient(0, 0, 0, 192); gr.addColorStop(0, 'rgba(88,166,255,.35)'); gr.addColorStop(1, 'rgba(88,166,255,0)');
-    g.fillStyle = gr; g.fill();
-  };
-  draw();
-  if (!reduced) setInterval(() => { pts.shift(); const t = Date.now() / 1000; pts.push(50 + 25 * Math.sin(t / 2) + Math.random() * 14); draw(); }, 700);
-})();
 
 // ---------- animated logo in the header (Lottie). The small static SVG is hidden from the first paint
 // (see the inline script in the header) and only comes back if the animation can't load. ----------

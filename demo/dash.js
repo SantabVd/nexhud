@@ -135,9 +135,15 @@ function renderDisks(list) {
 }
 
 // ---------- weather (codes: WMO, as Open-Meteo sends them) ----------
+// fog: our own picture, because the emoji for it is a square with a background of its own
+const FOG = '<img class="wFog" alt="" src="data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>'
+  + '<linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#e3e9ef"/><stop offset="1" stop-color="#b4c0cc"/></linearGradient>'
+  + '<linearGradient id="f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fa3b5"/><stop offset=".5" stop-color="#d5dfe8"/><stop offset="1" stop-color="#8fa3b5"/></linearGradient></defs>'
+  + '<path fill="url(#c)" d="M17 38a10.500 10.500 0 0 1-1.200-20.900A13 13 0 0 1 40 13.200a10 10 0 0 1 9.600 7.200A9 9 0 0 1 48.500 38z"/>'
+  + '<g fill="none" stroke="url(#f)" stroke-width="4.600" stroke-linecap="round"><path d="M6 43.500q6.500-3.400 13 0t13 0 13 0 13 .1"/><path d="M12 51.500q5-3 10 0t10 0 10 0 10 .1"/><path d="M19 59.200q4.300-2.500 8.600 0t8.600 0 8.600 .1"/></g></svg>') + '">';
 const WMO = {
   0: ['☀️', '🌙', 'Ясно', 'Clear'], 1: ['🌤️', '🌙', 'Переважно ясно', 'Mostly clear'], 2: ['⛅', '☁️', 'Мінлива хмарність', 'Partly cloudy'],
-  3: ['☁️', '☁️', 'Хмарно', 'Overcast'], 45: ['🌫️', '🌫️', 'Туман', 'Fog'], 48: ['🌫️', '🌫️', 'Туман з памороззю', 'Rime fog'],
+  3: ['☁️', '☁️', 'Хмарно', 'Overcast'], 45: [FOG, FOG, 'Туман', 'Fog'], 48: [FOG, FOG, 'Туман з памороззю', 'Rime fog'],
   51: ['🌦️', '🌧️', 'Легка мряка', 'Light drizzle'], 53: ['🌦️', '🌧️', 'Мряка', 'Drizzle'], 55: ['🌧️', '🌧️', 'Сильна мряка', 'Heavy drizzle'],
   56: ['🌧️', '🌧️', 'Крижана мряка', 'Freezing drizzle'], 57: ['🌧️', '🌧️', 'Крижана мряка', 'Freezing drizzle'],
   61: ['🌦️', '🌧️', 'Невеликий дощ', 'Light rain'], 63: ['🌧️', '🌧️', 'Дощ', 'Rain'], 65: ['🌧️', '🌧️', 'Злива', 'Heavy rain'],
@@ -154,7 +160,7 @@ let weatherEditing = false, lastWeatherKey = "", weatherCancel = null;
 function renderWeather(w) {
   if (weatherEditing) return;
   if (!w) { $('wDesc').textContent = T('Завантаження погоди…', 'Loading weather…'); return; }
-  $('wIcon').textContent = wIcon(w.code, w.day);
+  $('wIcon').innerHTML = wIcon(w.code, w.day);
   $('wTemp').textContent = w.temp;
   $('wDesc').textContent = wText(w.code);
   $('wFeels').textContent = T('відчувається ', 'feels like ') + w.feels + '°';
@@ -168,7 +174,7 @@ function renderWeather(w) {
   (w.hours || []).slice(0, 4).forEach(h => {
     const d = document.createElement('div'); d.className = 'wH';
     d.innerHTML = '<div class="t"></div><div class="i"></div><div class="v"></div><div class="r"></div>';
-    d.children[0].textContent = h.time; d.children[1].textContent = wIcon(h.code, h.day);
+    d.children[0].textContent = h.time; d.children[1].innerHTML = wIcon(h.code, h.day);
     d.children[2].textContent = h.temp + '°'; d.children[3].textContent = h.rain >= 20 ? '☔ ' + h.rain + '%' : '';
     box.appendChild(d);
   });
@@ -273,10 +279,11 @@ const MODES = [
 let features = { pc: true, dota: true, wot: true, cs2: true, lol: true, face: true };
 let faceSkin = '3d', faceSkinSent = 0, faceNy = false, faceNySent = 0;
 // ---------- panel look (theme): stored on the PC; ?theme= previews one without saving ----------
-const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Неон', 'Neon')], ['n-flow', T('Неон-градієнт', 'Neon gradient')], ['hud', T('Кібер-HUD', 'Cyber HUD')], ['glass', T('Віджети', 'Widgets')]];
-// these two looks draw the whole PC screen by themselves (static/hud.js, static/glass.js)
+const THEMES = [['classic', T('Класичний', 'Classic')], ['n-pulse', T('Неон', 'Neon')], ['n-flow', T('Неон-градієнт', 'Neon gradient')], ['hud', T('Кібер-HUD', 'Cyber HUD')], ['glass', T('Віджети', 'Widgets')], ['deck', T('Пульт', 'Deck', 'Pulpit')]];
+// these looks draw the whole PC screen by themselves (static/hud.js, static/glass.js; static/deck.js has its own navigation too)
 if (window.PDHud) PDHud.init(LANG, T);
 if (window.PDGlass) PDGlass.init(LANG, T);
+if (window.PDDeck) PDDeck.init(LANG, T, DEMO);
 const NEON_COLS = ['#ff2040', '#ff6a00', '#ffc400', '#22ff7a', '#00e5ff', '#2f6bff', '#a24dff', '#ff2bd6', '#dfe6ff'];
 const themeParam = new URLSearchParams(location.search).get('theme');
 const neonParam = (q => q && /^[0-9a-f]{6}$/i.test(q) ? '#' + q.toLowerCase() : null)(new URLSearchParams(location.search).get('neon'));
@@ -698,11 +705,12 @@ let mSel = null, mThumb = undefined, mBusy = false;
 const mDemo = { id: 'demo', app: 'Spotify', title: 'Neon Skyline', artist: 'Night Drive Club', status: 'playing', thumb: null,
   can: { play: true, next: true, prev: true } };
 function mediaShown() {
+  if (window.PDDeck && PDDeck.on()) return PDDeck.sound();
   const c = $('mediaCard');
   return !$('pc').classList.contains('hidden') && !c.classList.contains('hidden');
 }
 function renderMedia(s) {
-  mSel = s;
+  mSel = s; if (window.PDDeck) PDDeck.media(s);
   const c = $('mediaCard');
   c.classList.toggle('idle', !s);
   if (!s) {
@@ -903,6 +911,8 @@ async function tick() {
     const pcShown = !inDota && features.pc, th = document.body.dataset.theme;
     if (window.PDHud) { PDHud.show(pcShown && th === 'hud'); if (pcShown && th === 'hud') PDHud.render(s, hist); }
     if (window.PDGlass) { PDGlass.show(pcShown && th === 'glass'); if (pcShown && th === 'glass') PDGlass.render(s, hist); }
+    if (window.PDDeck) { PDDeck.show(th === 'deck', pcShown); if (pcShown && th === 'deck') PDDeck.render(s, hist); }
+    document.body.classList.remove('nolink');
     drawSparks(true);
     if (inDota) {
       const d = s.dota;
@@ -922,6 +932,7 @@ async function tick() {
       $('clock').textContent = fmt(d.clock) + (d.paused ? T(' · пауза', ' · paused') : '');
     }
   } catch (e) {
+    document.body.classList.add('nolink');
     $('status').textContent = T('немає зв\'язку з ПК…', 'no connection to the PC…');
   }
 }
@@ -985,6 +996,13 @@ function playNextFx() {
     if (SKULL_KINDS.has(e.kind)) return playSkull(e, () => { fxBusy = false; playNextFx(); });
     return playWot(e, () => { fxBusy = false; playNextFx(); });
   }
+  // the page has only just opened and the axe is still loading: wait for it a little instead of showing the old flat title
+  if (window.PDAxe3D && PDAxe3D.loading && !e.waited) {
+    e.waited = true;
+    Promise.race([PDAxe3D.ready, new Promise(r => setTimeout(r, 5000))]).then(() => setTimeout(() => { fxQueue.unshift(e); fxBusy = false; playNextFx(); }, 250));
+    return;
+  }
+  if (window.PDAxe3D && PDAxe3D.can(e)) return PDAxe3D.play(e, () => { fxBusy = false; playNextFx(); });   // Dota 2, the rune axe
   const L = e.level || 1, dur = e.kind === 'death' ? 2.2 : 1.8 + L * 0.35;
   const fx = $('fx'), col = fxColor(e);
   fx.style.setProperty('--fxc', col); fx.style.setProperty('--fxd', dur + 's'); fx.style.setProperty('--fxl', L);

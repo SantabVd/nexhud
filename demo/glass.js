@@ -206,6 +206,6 @@
       if (on && !root) build();
       if (root) { root.classList.toggle('on', !!on); if (on) fit(); }
     },
-    render,
+    render, icon, desc,             // the weather pictures and words are used by the Deck look too
   };
 })();
