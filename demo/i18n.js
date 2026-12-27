@@ -166,6 +166,7 @@
       'Wpisz ten kod w panelu na telefonie. Potem telefon będzie mógł sterować muzyką, głośnością i przyciskami na tym PC.',
     'Phone paired': 'Telefon połączony', 'You can close this tab.': 'Możesz zamknąć tę kartę.', 'Valid for': 'Ważny jeszcze',
     's': 's', 'The code expired. Tap "Get a code" on the phone again.': 'Kod wygasł. Dotknij ponownie „Pobierz kod” na telefonie.',
+    'Enter the code from the PC to change settings': 'Aby zmieniać ustawienia, wpisz kod z PC',
     'Pair this phone': 'Połącz ten telefon',
     'Once, so that only your phone can control this PC. A page with a 6-digit code will open on the PC.':
       'Jeden raz, aby tylko twój telefon mógł sterować tym PC. Na PC otworzy się strona z 6-cyfrowym kodem.',

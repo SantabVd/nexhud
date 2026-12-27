@@ -7,6 +7,8 @@
  *   PDPair.token()                      current token ('' when not paired)
  *   PDPair.post(url, body)              POST with the token; asks to pair (and then retries) on 401
  *   PDPair.forget()                     drop the token on this phone
+ *   PDPair.paired()                     this phone has a token (or the page is open on the PC itself)
+ *   await PDPair.need()                 true when paired; otherwise asks for the code first (false = "Not now")
  */
 (function () {
   // the page may pick its language after this script runs, so look it up each time
@@ -64,10 +66,10 @@
   // taps inside the dialog must not reach the page (the dashboard goes full screen on a tap)
   dlg.addEventListener('click', ev => { ev.stopPropagation(); if (ev.target === dlg) close(); });
 
-  let pending = null;
+  let pending = null, onCancel = null;
   const input = q('input'), err = n => q('[data-e="' + n + '"]');
   function open(step2) { add(); texts(); dlg.classList.add('on'); dlg.classList.toggle('step2', !!step2); err(1).textContent = err(2).textContent = ''; }
-  function close() { dlg.classList.remove('on'); pending = null; }
+  function close() { dlg.classList.remove('on'); pending = null; const c = onCancel; onCancel = null; if (c) c(); }
   async function start() {
     try {
       const r = await fetch('/api/pair/start', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ lang: window.PDLang ? PDLang.current() : (isEn() ? 'en' : 'uk') }) });
@@ -82,7 +84,8 @@
       const r = await fetch('/api/pair/finish', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code, name: navigator.userAgent.slice(0, 40) }) });
       const j = await r.json();
-      if (j.ok) { save(j.token); const p = pending; close(); if (p) p(); }
+      if (j.ok) { save(j.token); const p = pending; onCancel = null; close(); if (p) p(); }
+      else if (j.error === 'wait') err(2).textContent = T('Забагато неправильних кодів. Спробуй за 10 хвилин.', 'Too many wrong codes. Try again in 10 minutes.', 'Za dużo błędnych kodów. Spróbuj za 10 minut.');
       else if (j.error === 'wrong') err(2).textContent = T('Код не той. Спроб лишилось: ', 'Wrong code. Tries left: ') + j.left;
       else err(2).textContent = T('Код закінчився. Натисни «Новий код».', 'The code expired. Tap "New code".');
     } catch (e) { err(2).textContent = T('ПК не відповідає', 'The PC does not answer'); }
@@ -104,5 +107,11 @@
     } catch (e) { return null; }
   }
 
-  window.PDPair = { token: () => tok, post, forget: () => save(''), open: () => open(false) };
+  const paired = () => !!tok || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  function need() {
+    if (paired()) return Promise.resolve(true);
+    return new Promise(res => { open(false); pending = () => res(true); onCancel = () => res(false); });
+  }
+
+  window.PDPair = { token: () => tok, paired, need, post, forget: () => save(''), open: () => open(false) };
 })();

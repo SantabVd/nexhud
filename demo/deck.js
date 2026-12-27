@@ -138,7 +138,7 @@
     dots = document.createElement('div'); dots.id = 'nxDots'; dots.innerHTML = '<i></i>'.repeat(4); document.body.appendChild(dots);
     $('nxSet').setAttribute('aria-label', T('Налаштування', 'Settings', 'Ustawienia')); $('nxSet').onclick = ev => { ev.stopPropagation(); $('gear').click(); };
     const lost = document.createElement('div'); lost.id = 'nxLost'; lost.textContent = T("Немає зв'язку з ПК…", 'No connection to the PC…', 'Brak połączenia z PC…'); document.body.appendChild(lost);
-    $('nxWx').onclick = ev => { ev.stopPropagation(); if (!demo && !editing) cityForm(); };
+    $('nxWx').onclick = ev => { ev.stopPropagation(); if (demo || editing) return; if (PDPair.paired()) cityForm(); else PDPair.need().then(ok => ok && !editing && cityForm()); };
     for (const t of ['pointerdown', 'wheel']) addEventListener(t, wake, { capture: true, passive: true });
     addEventListener('resize', fit); fit(); wake(); mark();
   }
@@ -157,8 +157,9 @@
     f.onsubmit = async ev => {
       ev.preventDefault();
       try {
-        const r = await fetch('/api/weather/city', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ city: inp.value.trim() }) });
-        if (r.status === 404) { inp.value = ''; inp.placeholder = T('Не знайдено, спробуй ще', 'Not found, try again'); return; }
+        const r = await PDPair.post('/api/weather/city', { city: inp.value.trim() });
+        if (!r) return;
+        if (r.error === 'not_found') { inp.value = ''; inp.placeholder = T('Не знайдено, спробуй ще', 'Not found, try again'); return; }
       } catch (e) { return; }
       close();
     };

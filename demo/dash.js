@@ -184,6 +184,7 @@ $('weather').addEventListener('click', e => {
   if (DEMO) return;
   if (e.target.closest('.wCityEdit')) return;
   if (weatherEditing) { if (weatherCancel) weatherCancel(); return; }
+  if (!PDPair.paired()) { PDPair.need(); return; }      // the city is a setting of the PC: only after the code
   weatherEditing = true;
   const more = $('wMore');
   const row = document.createElement('div'); row.className = 'wCityEdit';
@@ -196,9 +197,8 @@ $('weather').addEventListener('click', e => {
     if (save) {
       ok.disabled = true;
       try {
-        const r = await fetch('/api/weather/city', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                                    body: JSON.stringify({ city: inp.value.trim() }) });
-        if (r.status === 404) { inp.value = ''; inp.placeholder = T('Не знайдено, спробуй ще', 'Not found, try again'); ok.disabled = false; inp.focus(); return; }
+        const r = await PDPair.post('/api/weather/city', { city: inp.value.trim() }) || {};
+        if (r.error === 'not_found') { inp.value = ''; inp.placeholder = T('Не знайдено, спробуй ще', 'Not found, try again'); ok.disabled = false; inp.focus(); return; }
         if (r.ok) { $('wDesc').textContent = T('Завантаження погоди…', 'Loading weather…'); }
       } catch (e) {}
     }
@@ -403,7 +403,7 @@ function setTheme(k) {
 function applyTheme(k) { if (!themeParam && k && Date.now() - themeSent > 4000) setTheme(k); }
 function saveTheme(body) {
   themeSent = Date.now();
-  if (!DEMO && !themeParam && !neonParam) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  if (!DEMO && !themeParam && !neonParam) PDPair.post('/api/settings', body);
 }
 function renderThemes() {
   const box = $('themesList'); box.innerHTML = '';
@@ -485,7 +485,17 @@ function modeRow(box, checked, name, desc, onchange, locked) {
   l.appendChild(cb); l.appendChild(d); box.appendChild(l);
   return l;
 }
+// What this menu changes is kept on the PC, so a phone that has not entered the code only looks at it: a tap on a
+// setting asks for the code first. Lite mode and the phone's own settings stay free, they live on the phone.
+const needsCode = () => !DEMO && !PDPair.paired();
+$('modes').addEventListener('click', async ev => {
+  if (!needsCode() || !ev.target.closest('#themesList, #gradRow, #neonCols, #gamesList, #faceBox, #mainBox, #cardsOpen, #pairNote')) return;
+  ev.preventDefault(); ev.stopPropagation();
+  if (await PDPair.need()) openModes();
+}, true);
 function openModes() {
+  $('pairNote').hidden = !needsCode();
+  $('pairNote').textContent = '🔒 ' + T('Щоб змінювати налаштування, введи код з ПК', 'Enter the code from the PC to change settings');
   renderThemes();
   for (const id of ['liteBox', 'gamesList', 'faceBox', 'mainBox']) $(id).innerHTML = '';
   // lite mode: this phone only (localStorage), the page reloads to switch
@@ -500,7 +510,7 @@ function openModes() {
     modeRow(box, features[k] !== false, k === 'face' ? T('Показувати личко', 'Show the face') : name, desc, async on => {
       const f = Object.assign({}, features, { [k]: on });
       applyFeatures(f);
-      try { await fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ features: f }) }); } catch (e) {}
+      await PDPair.post('/api/settings', { features: f });
       tick();
     }, locked);
     if (k === 'face' && !locked) {   // how the face looks (the face page picks it up from the PC)
@@ -511,7 +521,7 @@ function openModes() {
         b.onclick = ev => {
           ev.stopPropagation(); faceSkin = sk; faceSkinSent = Date.now();
           row.querySelectorAll('button:not(.ny)').forEach(x => x.classList.toggle('on', x === b));
-          if (!DEMO) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ face_skin: sk }) }).catch(() => {});
+          if (!DEMO) PDPair.post('/api/settings', { face_skin: sk });
         };
         row.appendChild(b);
       }
@@ -521,7 +531,7 @@ function openModes() {
         b.onclick = ev => {
           ev.stopPropagation(); if (proGate(ev)) return;
           faceNy = !faceNy; faceNySent = Date.now(); b.classList.toggle('on', faceNy);
-          if (!DEMO) fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ face_ny: faceNy }) }).catch(() => {});
+          if (!DEMO) PDPair.post('/api/settings', { face_ny: faceNy });
         };
         row.appendChild(b);
       }
@@ -580,7 +590,7 @@ function saveLayout() {
   clearTimeout(layoutSaveT);
   layoutSaveT = setTimeout(() => {
     layoutSent = Date.now();
-    fetch('/api/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout }) }).catch(() => {});
+    PDPair.post('/api/settings', { layout });
   }, 250);
 }
 function renderCardsEd() {
